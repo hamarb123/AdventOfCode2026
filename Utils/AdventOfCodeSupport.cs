@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text;
@@ -159,6 +160,9 @@ public static partial class AdventOfCodeSupport
 		}
 	}
 
+	private static long _lastAttemptToDownloadInput = long.MinValue;
+	private static Lock _getInputLocker = new();
+
 	public static string? GetInput(int day, int year = Year)
 	{
 		var path = Path.Combine(ProjectRoot, year.ToString(CultureInfo.InvariantCulture), day.ToString(CultureInfo.InvariantCulture), "input.txt");
@@ -173,6 +177,21 @@ public static partial class AdventOfCodeSupport
 		{
 			try
 			{
+				// Rate limit downloads:
+				SpinWait sw = new();
+				goto again;
+				spin:
+				sw.SpinOnce();
+				again:
+				lock (_getInputLocker)
+				{
+					if (_lastAttemptToDownloadInput > long.MinValue && Stopwatch.GetElapsedTime(_lastAttemptToDownloadInput).TotalSeconds < 1.0)
+					{
+						goto spin;
+					}
+					_lastAttemptToDownloadInput = Stopwatch.GetTimestamp();
+				}
+
 				var httpResult = Client.GetAsync(string.Create(CultureInfo.InvariantCulture, $"{year}/day/{day}/input")).GetAwaiter().GetResult();
 				if (httpResult.IsSuccessStatusCode) result = httpResult.Content.ReadAsStringAsync().GetAwaiter().GetResult();
 				httpResult?.Dispose();
@@ -195,8 +214,26 @@ public static partial class AdventOfCodeSupport
 		return result;
 	}
 
+	private static long _lastAttemptToSubmit = long.MinValue;
+	private static Lock _submitLocker = new();
+
 	public static void SubmitAnswer(string answer, int partNumber, int day, int year = Year)
 	{
+		// Rate limit submissions:
+		SpinWait sw = new();
+		goto again;
+		spin:
+		sw.SpinOnce();
+		again:
+		lock (_submitLocker)
+		{
+			if (_lastAttemptToSubmit > long.MinValue && Stopwatch.GetElapsedTime(_lastAttemptToSubmit).TotalSeconds < 1.0)
+			{
+				goto spin;
+			}
+			_lastAttemptToSubmit = Stopwatch.GetTimestamp();
+		}
+
 		var solved = GetSolvedParts(day, year);
 		if (solved.Contains(partNumber)) return;
 		Console.Write($"Submit part {partNumber} for day {day} (Y/N)? ");
