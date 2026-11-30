@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text;
@@ -50,18 +51,26 @@ public static partial class AdventOfCodeSupport
 		}
 	}
 
+	[MemberNotNullWhen(true, nameof(Cookie))]
+	[MemberNotNullWhen(true, nameof(Client))]
+	public static bool HasCookie => Cookie is { };
 	private static string? _cookie;
-	private static string Cookie
+	private static string? Cookie
 	{
 		get
 		{
 			var value = _cookie;
-			if (value is { }) return value;
+			if (value is { }) return value == "" ? null : value;
 			return Fallback();
 
-			static string Fallback()
+			static string? Fallback()
 			{
 				var path = Path.Combine(ProjectRoot, "cookie.txt");
+				if (!File.Exists(path))
+				{
+					_cookie = "";
+					return null;
+				}
 				var file = File.ReadAllText(path).Trim();
 				var value = File.ReadAllText(file);
 				_cookie = value;
@@ -139,12 +148,13 @@ public static partial class AdventOfCodeSupport
 	}
 
 	private static HttpClient? _client;
-	private static HttpClient Client
+	private static HttpClient? Client
 	{
 		get
 		{
 			var value = _client;
 			if (value is { }) return value;
+			if (Cookie is null) return null;
 			return Fallback();
 
 			static HttpClient Fallback()
@@ -177,6 +187,8 @@ public static partial class AdventOfCodeSupport
 		{
 			try
 			{
+				if (!HasCookie) throw new InvalidOperationException($"Cannot download input file without cookie - place the file into {path}.");
+
 				// Rate limit downloads:
 				SpinWait sw = new();
 				goto again;
@@ -219,6 +231,8 @@ public static partial class AdventOfCodeSupport
 
 	public static void SubmitAnswer(string answer, int partNumber, int day, int year = Year)
 	{
+		if (!HasCookie) throw new InvalidOperationException($"Cannot submit answers without cookie.");
+
 		// Rate limit submissions:
 		SpinWait sw = new();
 		goto again;

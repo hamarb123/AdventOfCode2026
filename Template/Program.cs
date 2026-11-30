@@ -11,6 +11,19 @@ class Program
 		int solvedPart = AdventOfCodeSupport.GetSolvedParts(day).Append(0).Max();
 		var input = AdventOfCodeSupport.GetInput(day) ?? throw new Exception("Input not found.");
 
+		// If no cookies, just run the parts sequentially:
+		if (!AdventOfCodeSupport.HasCookie)
+		{
+			var part1 = RunPart(checkSamples, 1, day, input);
+			if (part1 is null) Console.WriteLine("Part 1 NYI.");
+			if (twoParts)
+			{
+				var part2 = RunPart(checkSamples, 2, day, input);
+				if (part2 is null) Console.WriteLine("Part 2 NYI.");
+			}
+			return;
+		}
+
 		// Run first part if all completed, or if none completed.
 		if (solvedPart != 1 || !twoParts)
 		{
@@ -21,6 +34,10 @@ class Program
 				{
 					AdventOfCodeSupport.SubmitAnswer(result, 1, day);
 				}
+			}
+			else
+			{
+				Console.WriteLine("Part 1 NYI.");
 			}
 		}
 
@@ -34,6 +51,10 @@ class Program
 				{
 					AdventOfCodeSupport.SubmitAnswer(result, 2, day);
 				}
+			}
+			else
+			{
+				Console.WriteLine("Part 2 NYI.");
 			}
 		}
 	}
