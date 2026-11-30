@@ -1,0 +1,9 @@
+{
+	"github.copilot.enable": {
+		"*": false,
+	},
+    "editor.inlineSuggest.enabled": false,
+	"[csharp]": {
+        "editor.formatOnSave": true
+    }
+}
