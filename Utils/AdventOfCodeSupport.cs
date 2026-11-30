@@ -185,10 +185,10 @@ public static partial class AdventOfCodeSupport
 
 		if (result == null)
 		{
+			if (!HasCookie) throw new InvalidOperationException($"Cannot download input file without cookie - place the file into {path}.");
+
 			try
 			{
-				if (!HasCookie) throw new InvalidOperationException($"Cannot download input file without cookie - place the file into {path}.");
-
 				// Rate limit downloads:
 				SpinWait sw = new();
 				goto again;
