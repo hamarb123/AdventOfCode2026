@@ -1070,4 +1070,14 @@ public static class Utils
 		b = BigInteger.Abs(b);
 		return a * b / BigInteger.GreatestCommonDivisor(a, b);
 	}
+
+	public static BigInteger Product<T>(this IEnumerable<T> values) where T : IBinaryInteger<T>
+	{
+		return values.Aggregate((BigInteger)1, (x, y) => x * BigInteger.CreateChecked(y));
+	}
+
+	public static T2 Product<T1, T2>(this IEnumerable<T1> values, Func<T1, T2> selector) where T2 : IMultiplicativeIdentity<T2, T2>, IMultiplyOperators<T2, T2, T2>
+	{
+		return values.Aggregate(T2.MultiplicativeIdentity, (x, y) => x * selector(y));
+	}
 }
