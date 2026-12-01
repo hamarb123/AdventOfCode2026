@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -159,8 +160,8 @@ public static partial class AdventOfCodeSupport
 
 			static HttpClient Fallback()
 			{
-				HttpClientHandler handler = new() { UseCookies = false };
-				HttpClient result = new(handler) { BaseAddress = new Uri("https://adventofcode.com/"), AutomaticDecompression = DecompressionMethods.All };
+				HttpClientHandler handler = new() { UseCookies = false, AutomaticDecompression = DecompressionMethods.All };
+				HttpClient result = new(handler) { BaseAddress = new Uri("https://adventofcode.com/") };
 				var comment = new ProductInfoHeaderValue("(Custom library by hamarb123.help@gmail.com - https://github.com/hamarb123/AdventOfCode2026)");
 				result.DefaultRequestHeaders.UserAgent.Add(comment);
 				result.DefaultRequestHeaders.Add("cookie", $"session={Cookie}");
