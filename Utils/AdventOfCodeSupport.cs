@@ -160,7 +160,7 @@ public static partial class AdventOfCodeSupport
 			static HttpClient Fallback()
 			{
 				HttpClientHandler handler = new() { UseCookies = false };
-				HttpClient result = new(handler) { BaseAddress = new Uri("https://adventofcode.com/") };
+				HttpClient result = new(handler) { BaseAddress = new Uri("https://adventofcode.com/"), AutomaticDecompression = DecompressionMethods.All };
 				var comment = new ProductInfoHeaderValue("(Custom library by hamarb123.help@gmail.com - https://github.com/hamarb123/AdventOfCode2026)");
 				result.DefaultRequestHeaders.UserAgent.Add(comment);
 				result.DefaultRequestHeaders.Add("cookie", $"session={Cookie}");
