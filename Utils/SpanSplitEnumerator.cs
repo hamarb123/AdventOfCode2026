@@ -1,6 +1,7 @@
 using System.Buffers;
+using System.Diagnostics.CodeAnalysis;
 
-public ref struct SpanSplitEnumerator
+public ref struct SpanSplitEnumerator //: IRSEnumerable<SpanSplitEnumerator, ReadOnlySpan<char>>
 {
 	private ReadOnlySpan<char> _remaining;
 	private ReadOnlySpan<char> _current;
@@ -19,9 +20,10 @@ public ref struct SpanSplitEnumerator
 		_searchMode = searchMode;
 	}
 
-	public ReadOnlySpan<char> Current => _current;
+	public readonly ReadOnlySpan<char> Current => _current;
 
-	public SpanSplitEnumerator GetEnumerator() => this;
+	[UnscopedRef]
+	public ref SpanSplitEnumerator GetEnumerator() => ref this;
 
 	public bool MoveNext()
 	{
@@ -74,5 +76,31 @@ public ref struct SpanSplitEnumerator
 		if (newRemainingStart == remaining.Length) _isEnumeratorActive = false;
 
 		return true;
+	}
+
+	public string[] ToArray()
+	{
+		PooledList<string> list = new();
+		ref var self = ref this;
+		foreach (var x in self)
+		{
+			list.Add(x.ToString());
+		}
+		var result = list.Span.ToArray();
+		list.Dispose();
+		return result;
+	}
+
+	public T[] ToArray<T>(Func<ReadOnlySpan<char>, T> select)
+	{
+		PooledList<T> list = new();
+		ref var self = ref this;
+		foreach (var x in self)
+		{
+			list.Add(select(x));
+		}
+		var result = list.Span.ToArray();
+		list.Dispose();
+		return result;
 	}
 }

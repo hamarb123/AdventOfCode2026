@@ -26,7 +26,7 @@ public sealed class Grid<T> : IEnumerable<Cell<T>>
 		public Grid<T> Grid;
 	}
 
-	public struct StandardCellEnumerator
+	public struct StandardCellEnumerator //: IRSEnumerable<StandardCellEnumerator, Cell<T>>
 	{
 		private EnumeratorState _state;
 

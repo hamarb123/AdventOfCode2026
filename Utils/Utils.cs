@@ -1,5 +1,6 @@
 ﻿using System.Buffers;
 using System.Diagnostics;
+using System.Globalization;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -12,21 +13,41 @@ public static class Utils
 		return (int)Math.Min((uint)index, (uint)(length - start)) + start;
 	}
 
+	/// <summary>Enumerates occurrences of an exact character sequence in a span, or enumerates the spans between them when <paramref name="findInverse"/> is <see langword="true"/>.</summary>
+	/// <param name="span">The span to enumerate.</param>
+	/// <param name="search">The character sequence to find.</param>
+	/// <param name="findInverse">Whether to enumerate spans between matches instead of the matches themselves.</param>
+	/// <returns>An enumerator over matching or non-matching spans, depending on <paramref name="findInverse"/>.</returns>
 	public static SpanSplitEnumerator SpanSplit(this ReadOnlySpan<char> span, ReadOnlySpan<char> search, bool findInverse)
 	{
 		return new(span, search, null, findInverse ? 1 : 0);
 	}
 
+	/// <summary>Enumerates occurrences of each character from a character sequence, or enumerates contiguous spans outside that character set when <paramref name="findInverse"/> is <see langword="true"/>.</summary>
+	/// <param name="span">The span to enumerate.</param>
+	/// <param name="search">The characters whose occurrences should be found.</param>
+	/// <param name="findInverse">Whether to enumerate spans outside the matching character set instead of the matching characters.</param>
+	/// <returns>An enumerator over matching or non-matching spans, depending on <paramref name="findInverse"/>.</returns>
 	public static SpanSplitEnumerator SpanSplitAny(this ReadOnlySpan<char> span, ReadOnlySpan<char> search, bool findInverse)
 	{
 		return new(span, search, null, 2 | (findInverse ? 1 : 0));
 	}
 
+	/// <summary>Enumerates occurrences of a character in a span, or enumerates contiguous spans outside that character when <paramref name="findInverse"/> is <see langword="true"/>.</summary>
+	/// <param name="span">The span to enumerate.</param>
+	/// <param name="search">The character whose occurrences should be found.</param>
+	/// <param name="findInverse">Whether to enumerate spans outside the character instead of the character occurrences.</param>
+	/// <returns>An enumerator over matching or non-matching spans, depending on <paramref name="findInverse"/>.</returns>
 	public static SpanSplitEnumerator SpanSplitAny(this ReadOnlySpan<char> span, in char search, bool findInverse)
 	{
 		return new(span, new(in search), null, 2 | (findInverse ? 1 : 0));
 	}
 
+	/// <summary>Enumerates occurrences of characters in a <see cref="SearchValues{T}"/> set, or enumerates contiguous spans outside that set when <paramref name="findInverse"/> is <see langword="true"/>.</summary>
+	/// <param name="span">The span to enumerate.</param>
+	/// <param name="searchValues">The set of characters whose occurrences should be found.</param>
+	/// <param name="findInverse">Whether to enumerate spans outside the character set instead of matching characters.</param>
+	/// <returns>An enumerator over matching or non-matching spans, depending on <paramref name="findInverse"/>.</returns>
 	public static SpanSplitEnumerator SpanSplitAny(this ReadOnlySpan<char> span, SearchValues<char> searchValues, bool findInverse)
 	{
 		return new(span, default, searchValues, 2 | (findInverse ? 1 : 0));
@@ -1079,5 +1100,26 @@ public static class Utils
 	public static T2 Product<T1, T2>(this IEnumerable<T1> values, Func<T1, T2> selector) where T2 : IMultiplicativeIdentity<T2, T2>, IMultiplyOperators<T2, T2, T2>
 	{
 		return values.Aggregate(T2.MultiplicativeIdentity, (x, y) => x * selector(y));
+	}
+
+	private static readonly SearchValues<char> _numberSplits = SearchValues.Create("\r\n ,\t");
+
+	public static TNumber[] FindNumbers<TNumber>(this ReadOnlySpan<char> s) where TNumber : ISpanParsable<TNumber>
+	{
+		PooledList<TNumber> tmp = new();
+
+		foreach (var sp in s.SpanSplitAny(_numberSplits, findInverse: true))
+		{
+			if (sp.Length > 0) tmp.Add(TNumber.Parse(sp, CultureInfo.InvariantCulture));
+		}
+
+		var arr = tmp.Span.ToArray();
+		tmp.Dispose();
+		return arr;
+	}
+
+	public static TNumber[] FindNumbers<TNumber>(this string s) where TNumber : ISpanParsable<TNumber>
+	{
+		return s.AsSpan().FindNumbers<TNumber>();
 	}
 }
