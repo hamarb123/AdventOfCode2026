@@ -130,22 +130,14 @@ class Program
 	// Raw input, LF & fully trimmed input, LF & trailing-blank-line-trimmed input
 	static string Part1(string input, string inputStringOriginal, string inputStringPartiallyNormalized)
 	{
-		string result = ""; // Result string
-		PooledList<char> l = new(stackalloc char[128]); // Buffer
-		var g = Utils.ReadGrid(input, ref l, out var w, out var h); // Read input as a grid with auto width & height detection
-		var g2 = g.ToArray(); // Grid as array
-		var grid = new Grid<char>(g2, w, h); // Grid as helper type
-
-		throw new NotImplementedException();
-
-		done:
-		l.Dispose();
-		return result;
+		var items = input.Split('\n').Select(int.Parse).GroupBy((x) => x).OrderByDescending((x) => x.Count()).Select((x) => x.First()).ToArray();
+		return $"{items[0] * items[1] * items[2]}";
 	}
 
 	// Raw input, LF & fully trimmed input, LF & trailing-blank-line-trimmed input
 	static string Part2(string input, string inputStringOriginal, string inputStringPartiallyNormalized)
 	{
-		throw new NotImplementedException();
+		var items = input.Split('\n').Select(int.Parse).GroupBy((x) => x).OrderBy((x) => x.Count()).Select((x) => x.First()).ToArray();
+		return $"{items[0] * items[1] * items[2]}";
 	}
 }
