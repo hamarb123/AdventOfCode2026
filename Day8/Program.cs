@@ -7,6 +7,7 @@ class Program
 	{
 		bool checkSamples = true;
 		bool twoParts = true;
+		bool? runBenchmarks = null;
 		int day = 8;
 		int solvedPart = AdventOfCodeSupport.GetSolvedParts(day).Append(0).Max();
 		var input = AdventOfCodeSupport.GetInput(day) ?? throw new Exception("Input not found.");
@@ -14,11 +15,11 @@ class Program
 		// If no cookies, just run the parts sequentially:
 		if (!AdventOfCodeSupport.HasCookie)
 		{
-			var part1 = RunPart(checkSamples, 1, day, input);
+			var part1 = RunPart(checkSamples, runBenchmarks ?? false, 1, day, input);
 			if (part1 is null) Console.WriteLine("Part 1 NYI.");
 			if (twoParts)
 			{
-				var part2 = RunPart(checkSamples, 2, day, input);
+				var part2 = RunPart(checkSamples, runBenchmarks ?? false, 2, day, input);
 				if (part2 is null) Console.WriteLine("Part 2 NYI.");
 			}
 			return;
@@ -27,7 +28,7 @@ class Program
 		// Run first part if all completed, or if none completed.
 		if (solvedPart != 1 || !twoParts)
 		{
-			var result = RunPart(checkSamples, 1, day, input);
+			var result = RunPart(checkSamples, runBenchmarks ?? (solvedPart > 0), 1, day, input);
 			if (result is { })
 			{
 				if (solvedPart < 1)
@@ -44,7 +45,7 @@ class Program
 		// Run second part if all completed, or first completed.
 		if (twoParts && solvedPart != 0)
 		{
-			var result = RunPart(checkSamples, 2, day, input);
+			var result = RunPart(checkSamples, runBenchmarks ?? (solvedPart > 1), 2, day, input);
 			if (result is { })
 			{
 				if (solvedPart < 2)
@@ -60,7 +61,8 @@ class Program
 	}
 
 	// Run part helper
-	private static string? RunPart(bool checkSamples, int part, int day, string input)
+	private static volatile string? _result = null;
+	private static string? RunPart(bool checkSamples, bool runBenchmarks, int part, int day, string input)
 	{
 		var inputLf = input.ReplaceLineEndings("\n").Trim();
 		var inputLf2 = input.ReplaceLineEndings("\n");
@@ -124,6 +126,70 @@ class Program
 		sw.Stop();
 		Console.WriteLine($"Part {part}: {result}");
 		Console.WriteLine(sw.Elapsed.TotalSeconds + "s");
+		if (runBenchmarks)
+		{
+			long allocatedStart = GC.GetTotalAllocatedBytes(precise: true), allocatedTotal;
+			sw.Reset();
+			try
+			{
+				sw.Start();
+				if (part == 1) result = Part1(inputLf, input, inputLf2);
+				else if (part == 2) result = Part2(inputLf, input, inputLf2);
+				else throw new ArgumentException("Invalid part number.");
+				sw.Stop();
+				_result = result;
+			}
+			catch (NotImplementedException)
+			{
+				goto exitBenchmarks;
+			}
+			if (sw.Elapsed.TotalSeconds > 10.0)
+			{
+				allocatedTotal = GC.GetTotalAllocatedBytes(precise: true) - allocatedStart;
+				Console.WriteLine($"Re-run gives: {sw.Elapsed.TotalNanoseconds:N0}ns, {allocatedTotal:N0}B.");
+				goto exitBenchmarks;
+			}
+			sw.Reset();
+			sw.Start();
+			while (sw.Elapsed.TotalSeconds < 5.0)
+			{
+				try
+				{
+					if (part == 1) result = Part1(inputLf, input, inputLf2);
+					else if (part == 2) result = Part2(inputLf, input, inputLf2);
+					else throw new ArgumentException("Invalid part number.");
+					_result = result;
+				}
+				catch (NotImplementedException)
+				{
+					goto exitBenchmarks;
+				}
+			}
+			sw.Stop();
+			sw.Reset();
+			var runs = 0;
+			allocatedStart = GC.GetTotalAllocatedBytes(precise: true);
+			sw.Start();
+			try
+			{
+				while (runs == 0 || sw.ElapsedMilliseconds < 2500)
+				{
+					runs++;
+					if (part == 1) result = Part1(inputLf, input, inputLf2);
+					else if (part == 2) result = Part2(inputLf, input, inputLf2);
+					else throw new ArgumentException("Invalid part number.");
+					_result = result;
+				}
+			}
+			catch (NotImplementedException)
+			{
+				goto exitBenchmarks;
+			}
+			sw.Stop();
+			allocatedTotal = GC.GetTotalAllocatedBytes(precise: true) - allocatedStart;
+			Console.WriteLine($"{runs} re-runs give: {sw.Elapsed.TotalNanoseconds / runs:N0}ns, {allocatedTotal / runs:N0}B.");
+			exitBenchmarks:;
+		}
 		return result;
 	}
 
