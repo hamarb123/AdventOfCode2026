@@ -3,12 +3,12 @@
 class Program
 {
 	// Entry point
+	const int day = 10;
 	static void Main(string[] args)
 	{
 		bool checkSamples = true;
 		bool twoParts = true;
 		bool? runBenchmarks = null;
-		int day = 10;
 		int solvedPart = AdventOfCodeSupport.GetSolvedParts(day).Append(0).Max();
 		var input = AdventOfCodeSupport.GetInput(day) ?? throw new Exception("Input not found.");
 
@@ -63,46 +63,20 @@ class Program
 	// Run part helper
 	private static string? RunPart(bool checkSamples, bool runBenchmarks, int part, int day, string input)
 	{
-		var inputLf = input.ReplaceLineEndings("\n").Trim();
-		var inputLf2 = input.ReplaceLineEndings("\n");
-
-		while (true)
-		{
-			var idx = inputLf2.LastIndexOf('\n');
-			if (idx < 0) break;
-			if (inputLf2.AsSpan(idx).Trim().Length == 0) inputLf2 = inputLf2[..idx];
-			else break;
-		}
-
-		var inputLfUtf8 = Encoding.UTF8.GetBytes(inputLf);
-		var inputUtf8 = Encoding.UTF8.GetBytes(input);
-		var inputLf2Utf8 = Encoding.UTF8.GetBytes(inputLf2);
+		var (i1, i2, i3, i4, i5, i6) = GetAllInputVariants(input);
 
 		if (checkSamples)
 		{
 			var samples = AdventOfCodeSupport.GetSamples(part, day);
 			foreach (var (sampleInput, sampleResult) in samples)
 			{
-				var sampleInputLf = sampleInput.ReplaceLineEndings("\n").Trim();
-				var sampleInputLf2 = sampleInput.ReplaceLineEndings("\n");
-
-				while (true)
-				{
-					var idx = sampleInputLf2.LastIndexOf('\n');
-					if (idx < 0) break;
-					if (sampleInputLf2.AsSpan(idx).Trim().Length == 0) sampleInputLf2 = sampleInputLf2[..idx];
-					else break;
-				}
-
-				var sampleInputLfUtf8 = Encoding.UTF8.GetBytes(sampleInputLf);
-				var sampleInputUtf8 = Encoding.UTF8.GetBytes(sampleInput);
-				var sampleInputLf2Utf8 = Encoding.UTF8.GetBytes(sampleInputLf2);
+				var (si1, si2, si3, si4, si5, si6) = GetAllInputVariants(sampleInput);
 
 				PuzzleResult actual = default;
 				try
 				{
-					if (part == 1) actual = Part1(sampleInputLf, sampleInput, sampleInputLf2, sampleInputLfUtf8, sampleInputUtf8, sampleInputLf2Utf8);
-					else if (part == 2) actual = Part2(sampleInputLf, sampleInput, sampleInputLf2, sampleInputLfUtf8, sampleInputUtf8, sampleInputLf2Utf8);
+					if (part == 1) actual = Part1(si1, si2, si3, si4, si5, si6);
+					else if (part == 2) actual = Part2(si1, si2, si3, si4, si5, si6);
 					else throw new ArgumentException("Invalid part number.");
 				}
 				catch (NotImplementedException)
@@ -122,8 +96,8 @@ class Program
 		PuzzleResult result;
 		try
 		{
-			if (part == 1) result = Part1(inputLf, input, inputLf2, inputLfUtf8, inputUtf8, inputLf2Utf8);
-			else if (part == 2) result = Part2(inputLf, input, inputLf2, inputLfUtf8, inputUtf8, inputLf2Utf8);
+			if (part == 1) result = Part1(i1, i2, i3, i4, i5, i6);
+			else if (part == 2) result = Part2(i1, i2, i3, i4, i5, i6);
 			else throw new ArgumentException("Invalid part number.");
 		}
 		catch (NotImplementedException)
@@ -135,69 +109,64 @@ class Program
 		Console.WriteLine(sw.Elapsed.TotalSeconds + "s");
 		if (runBenchmarks)
 		{
-			long allocatedStart = GC.GetTotalAllocatedBytes(precise: true), allocatedTotal;
-			sw.Reset();
-			try
-			{
-				sw.Start();
-				if (part == 1) result = Part1(inputLf, input, inputLf2, inputLfUtf8, inputUtf8, inputLf2Utf8);
-				else if (part == 2) result = Part2(inputLf, input, inputLf2, inputLfUtf8, inputUtf8, inputLf2Utf8);
-				else throw new ArgumentException("Invalid part number.");
-				sw.Stop();
-				result.ConsumeVolatilely();
-			}
-			catch (NotImplementedException)
-			{
-				goto exitBenchmarks;
-			}
-			if (sw.Elapsed.TotalSeconds > 10.0)
-			{
-				allocatedTotal = GC.GetTotalAllocatedBytes(precise: true) - allocatedStart;
-				Console.WriteLine($"Re-run gives: {sw.Elapsed.TotalNanoseconds:N0}ns, {allocatedTotal:N0}B.");
-				goto exitBenchmarks;
-			}
-			sw.Reset();
-			sw.Start();
-			while (sw.Elapsed.TotalSeconds < 5.0)
-			{
-				try
-				{
-					if (part == 1) result = Part1(inputLf, input, inputLf2, inputLfUtf8, inputUtf8, inputLf2Utf8);
-					else if (part == 2) result = Part2(inputLf, input, inputLf2, inputLfUtf8, inputUtf8, inputLf2Utf8);
-					else throw new ArgumentException("Invalid part number.");
-					result.ConsumeVolatilely();
-				}
-				catch (NotImplementedException)
-				{
-					goto exitBenchmarks;
-				}
-			}
-			sw.Stop();
-			sw.Reset();
-			var runs = 0;
-			allocatedStart = GC.GetTotalAllocatedBytes(precise: true);
-			sw.Start();
-			try
-			{
-				while (runs == 0 || sw.ElapsedMilliseconds < 2500)
-				{
-					runs++;
-					if (part == 1) result = Part1(inputLf, input, inputLf2, inputLfUtf8, inputUtf8, inputLf2Utf8);
-					else if (part == 2) result = Part2(inputLf, input, inputLf2, inputLfUtf8, inputUtf8, inputLf2Utf8);
-					else throw new ArgumentException("Invalid part number.");
-					result.ConsumeVolatilely();
-				}
-			}
-			catch (NotImplementedException)
-			{
-				goto exitBenchmarks;
-			}
-			sw.Stop();
-			allocatedTotal = GC.GetTotalAllocatedBytes(precise: true) - allocatedStart;
-			Console.WriteLine($"{runs} re-runs give: {sw.Elapsed.TotalNanoseconds / runs:N0}ns, {allocatedTotal / runs:N0}B.");
-			exitBenchmarks:;
+			var config = BenchmarkDotNet.Configs.ManualConfig.CreateEmpty()
+				.AddColumnProvider(BenchmarkDotNet.Columns.DefaultColumnProviders.Instance)
+				.AddLogger(new BDNLogger())
+				.WithOptions(BenchmarkDotNet.Configs.ConfigOptions.DisableLogFile);
+
+			if (part == 1) BenchmarkDotNet.Running.BenchmarkRunner.Run<Benchmarks1>(config);
+			else if (part == 2) BenchmarkDotNet.Running.BenchmarkRunner.Run<Benchmarks2>(config);
+			else throw new ArgumentException("Invalid part number.");
 		}
 		return result.ToString();
+	}
+
+	private static (string Input, string InputStringOriginal, string InputStringPartiallyNormalized, byte[] InputUtf8, byte[] InputStringOriginalUtf8, byte[] InputStringPartiallyNormalizedUtf8) GetAllInputVariants(string input)
+	{
+		var inputLf = input.ReplaceLineEndings("\n").Trim();
+		var inputLf2 = input.ReplaceLineEndings("\n");
+
+		while (true)
+		{
+			var idx = inputLf2.LastIndexOf('\n');
+			if (idx < 0) break;
+			if (inputLf2.AsSpan(idx).Trim().Length == 0) inputLf2 = inputLf2[..idx];
+			else break;
+		}
+
+		var inputLfUtf8 = Encoding.UTF8.GetBytes(inputLf);
+		var inputUtf8 = Encoding.UTF8.GetBytes(input);
+		var inputLf2Utf8 = Encoding.UTF8.GetBytes(inputLf2);
+
+		return (inputLf, input, inputLf2, inputLfUtf8, inputUtf8, inputLf2Utf8);
+	}
+
+	[BenchmarkDotNet.Attributes.MemoryDiagnoser(false)]
+	public class Benchmarks1
+	{
+		public string I1 = null!, I2 = null!, I3 = null!;
+		public byte[] I4 = null!, I5 = null!, I6 = null!;
+
+		[BenchmarkDotNet.Attributes.GlobalSetup]
+		public void Setup() => (I1, I2, I3, I4, I5, I6) = GetAllInputVariants(AdventOfCodeSupport.GetInput(day) ?? throw new Exception("Input not found."));
+
+		[BenchmarkDotNet.Attributes.Benchmark]
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public PuzzleResult Part1Bench() => Part1(I1, I2, I3, I4, I5, I6);
+	}
+
+	[BenchmarkDotNet.Attributes.MemoryDiagnoser(false)]
+	public class Benchmarks2
+	{
+		public string I1 = null!, I2 = null!, I3 = null!;
+		public byte[] I4 = null!, I5 = null!, I6 = null!;
+
+		[BenchmarkDotNet.Attributes.GlobalSetup]
+		public void Setup() => (I1, I2, I3, I4, I5, I6) = GetAllInputVariants(AdventOfCodeSupport.GetInput(day) ?? throw new Exception("Input not found."));
+
+		[BenchmarkDotNet.Attributes.Benchmark]
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public PuzzleResult Part2Bench() => Part2(I1, I2, I3, I4, I5, I6);
 	}
 
 	// Raw input, LF & fully trimmed input, LF & trailing-blank-line-trimmed input
