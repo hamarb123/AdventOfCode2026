@@ -1,4 +1,6 @@
-﻿namespace Day2;
+﻿using System.Runtime.Intrinsics.X86;
+
+namespace Day2;
 
 public class Program
 {
@@ -206,19 +208,170 @@ public class Program
 		ref var inputEnd = ref Unsafe.Add(ref input0, (uint)input.Length);
 		var cycles = 0;
 		var withinCycle = 0;
-		var hashBuf = new PooledArray<uint>(stackalloc uint[2048], input.Length / 4);
-		var hashBufSp = hashBuf.Span;
-		ref var curHashBuf = ref MemoryMarshal.GetReference(hashBufSp);
-		if (input.Length >= Vector<byte>.Count)
+		Span<uint> buf = stackalloc uint[int.Max(Vector512<uint>.Count, Vector<uint>.Count) * 4];
+		ref var buf0 = ref MemoryMarshal.GetReference(buf);
+		/*if (Gfni.V512.IsSupported && Avx512BW.IsSupported)
 		{
-			ref var inputEndM2V = ref Unsafe.Subtract(ref inputEnd, Vector<byte>.Count);
-			while (Unsafe.IsAddressLessThanOrEqualTo(ref curInput, ref inputEndM2V))
+			if (input.Length >= Vector512<byte>.Count * 4)
 			{
-				var vec = Vector.LoadUnsafe(ref curInput);
-				var hash = Part1Helper.Hash(vec.As<byte, uint>());
-				Vector.StoreUnsafe(hash, ref curHashBuf);
-				curInput = ref Unsafe.Add(ref curInput, Vector<byte>.Count);
-				curHashBuf = ref Unsafe.Add(ref curHashBuf, Vector<uint>.Count);
+				ref var inputEndM4V = ref Unsafe.Subtract(ref inputEnd, Vector512<byte>.Count * 4);
+				ref var endHash = ref Unsafe.Add(ref buf[0], Vector512<uint>.Count * 4);
+				while (Unsafe.IsAddressLessThanOrEqualTo(ref curInput, ref inputEndM4V))
+				{
+					var vec1 = Vector512.LoadUnsafe(ref curInput);
+					var vec2 = Vector512.LoadUnsafe(ref curInput, (uint)Vector512<byte>.Count);
+					var vec3 = Vector512.LoadUnsafe(ref curInput, (uint)Vector512<byte>.Count * 2);
+					var vec4 = Vector512.LoadUnsafe(ref curInput, (uint)Vector512<byte>.Count * 3);
+					var hash1 = Part1Helper.Hash(vec1.AsUInt32());
+					var hash2 = Part1Helper.Hash(vec2.AsUInt32());
+					var hash3 = Part1Helper.Hash(vec3.AsUInt32());
+					var hash4 = Part1Helper.Hash(vec4.AsUInt32());
+					curInput = ref Unsafe.Add(ref curInput, Vector512<byte>.Count * 4);
+					hash1.StoreUnsafe(ref buf0);
+					hash2.StoreUnsafe(ref buf0, (uint)Vector512<uint>.Count);
+					hash3.StoreUnsafe(ref buf0, (uint)Vector512<uint>.Count * 2);
+					hash4.StoreUnsafe(ref buf0, (uint)Vector512<uint>.Count * 3);
+					ref var curHashBuf = ref MemoryMarshal.GetReference(buf);
+					while (Unsafe.IsAddressLessThan(ref curHashBuf, ref endHash))
+					{
+						uint curHash0 = curHashBuf, curHash1 = Unsafe.Add(ref curHashBuf, 1), curHash2 = Unsafe.Add(ref curHashBuf, 2), curHash3 = Unsafe.Add(ref curHashBuf, 3);
+						var (cyclesToAdd0, addIfLE0, newWithin0) = Part1Helper.GetStepUnsafe((int)curHash0);
+						var (cyclesToAdd1, addIfLE1, newWithin1) = Part1Helper.GetStepUnsafe((int)curHash1);
+						var (cyclesToAdd2, addIfLE2, newWithin2) = Part1Helper.GetStepUnsafe((int)curHash2);
+						var (cyclesToAdd3, addIfLE3, newWithin3) = Part1Helper.GetStepUnsafe((int)curHash3);
+						cycles += (cyclesToAdd0 + cyclesToAdd1) + (cyclesToAdd2 + cyclesToAdd3);
+						var partial0 = ((uint)addIfLE0 <= withinCycle) ? 1 : 0;
+						var partial1 = ((uint)addIfLE1 <= newWithin0) ? 1 : 0;
+						var partial2 = ((uint)addIfLE2 <= newWithin1) ? 1 : 0;
+						var partial3 = ((uint)addIfLE3 <= newWithin2) ? 1 : 0;
+						withinCycle = newWithin3;
+						cycles += (partial0 + partial1) + (partial2 + partial3);
+						curHashBuf = ref Unsafe.Add(ref curHashBuf, 4);
+					}
+				}
+			}
+			if (input.Length >= Vector512<byte>.Count)
+			{
+				ref var inputEndM1V = ref Unsafe.Subtract(ref inputEnd, Vector512<byte>.Count);
+				ref var endHash = ref Unsafe.Add(ref buf[0], Vector512<uint>.Count);
+				while (Unsafe.IsAddressLessThanOrEqualTo(ref curInput, ref inputEndM1V))
+				{
+					var vec = Vector512.LoadUnsafe(ref curInput);
+					var hash = Part1Helper.Hash(vec.AsUInt32());
+					curInput = ref Unsafe.Add(ref curInput, Vector512<byte>.Count);
+					hash.StoreUnsafe(ref buf0);
+					ref var curHashBuf = ref MemoryMarshal.GetReference(buf);
+					while (Unsafe.IsAddressLessThan(ref curHashBuf, ref endHash))
+					{
+						uint curHash0 = curHashBuf, curHash1 = Unsafe.Add(ref curHashBuf, 1), curHash2 = Unsafe.Add(ref curHashBuf, 2), curHash3 = Unsafe.Add(ref curHashBuf, 3);
+						var (cyclesToAdd0, addIfLE0, newWithin0) = Part1Helper.GetStepUnsafe((int)curHash0);
+						var (cyclesToAdd1, addIfLE1, newWithin1) = Part1Helper.GetStepUnsafe((int)curHash1);
+						var (cyclesToAdd2, addIfLE2, newWithin2) = Part1Helper.GetStepUnsafe((int)curHash2);
+						var (cyclesToAdd3, addIfLE3, newWithin3) = Part1Helper.GetStepUnsafe((int)curHash3);
+						cycles += (cyclesToAdd0 + cyclesToAdd1) + (cyclesToAdd2 + cyclesToAdd3);
+						var partial0 = ((uint)addIfLE0 <= withinCycle) ? 1 : 0;
+						var partial1 = ((uint)addIfLE1 <= newWithin0) ? 1 : 0;
+						var partial2 = ((uint)addIfLE2 <= newWithin1) ? 1 : 0;
+						var partial3 = ((uint)addIfLE3 <= newWithin2) ? 1 : 0;
+						withinCycle = newWithin3;
+						cycles += (partial0 + partial1) + (partial2 + partial3);
+						curHashBuf = ref Unsafe.Add(ref curHashBuf, 4);
+					}
+				}
+			}
+		}
+		else*/
+		if (!Bmi2.IsSupported)
+		{
+			if (input.Length >= Vector<byte>.Count * 4)
+			{
+				ref var inputEndM4V = ref Unsafe.Subtract(ref inputEnd, Vector<byte>.Count * 4);
+				ref var endHash = ref Unsafe.Add(ref buf[0], Vector<uint>.Count * 4);
+				while (Unsafe.IsAddressLessThanOrEqualTo(ref curInput, ref inputEndM4V))
+				{
+					var vec1 = Vector.LoadUnsafe(ref curInput);
+					var vec2 = Vector.LoadUnsafe(ref curInput, (uint)Vector<byte>.Count);
+					var vec3 = Vector.LoadUnsafe(ref curInput, (uint)Vector<byte>.Count * 2);
+					var vec4 = Vector.LoadUnsafe(ref curInput, (uint)Vector<byte>.Count * 3);
+					var hash1 = Part1Helper.Hash(vec1.As<byte, uint>());
+					var hash2 = Part1Helper.Hash(vec2.As<byte, uint>());
+					var hash3 = Part1Helper.Hash(vec3.As<byte, uint>());
+					var hash4 = Part1Helper.Hash(vec4.As<byte, uint>());
+					curInput = ref Unsafe.Add(ref curInput, Vector<byte>.Count * 4);
+					hash1.StoreUnsafe(ref buf0);
+					hash2.StoreUnsafe(ref buf0, (uint)Vector<uint>.Count);
+					hash3.StoreUnsafe(ref buf0, (uint)Vector<uint>.Count * 2);
+					hash4.StoreUnsafe(ref buf0, (uint)Vector<uint>.Count * 3);
+					ref var curHashBuf = ref MemoryMarshal.GetReference(buf);
+					while (Unsafe.IsAddressLessThan(ref curHashBuf, ref endHash))
+					{
+						uint curHash0 = curHashBuf, curHash1 = Unsafe.Add(ref curHashBuf, 1), curHash2 = Unsafe.Add(ref curHashBuf, 2), curHash3 = Unsafe.Add(ref curHashBuf, 3);
+						var (cyclesToAdd0, addIfLE0, newWithin0) = Part1Helper.GetStepUnsafe((int)curHash0);
+						var (cyclesToAdd1, addIfLE1, newWithin1) = Part1Helper.GetStepUnsafe((int)curHash1);
+						var (cyclesToAdd2, addIfLE2, newWithin2) = Part1Helper.GetStepUnsafe((int)curHash2);
+						var (cyclesToAdd3, addIfLE3, newWithin3) = Part1Helper.GetStepUnsafe((int)curHash3);
+						cycles += (cyclesToAdd0 + cyclesToAdd1) + (cyclesToAdd2 + cyclesToAdd3);
+						var partial0 = ((uint)addIfLE0 <= withinCycle) ? 1 : 0;
+						var partial1 = ((uint)addIfLE1 <= newWithin0) ? 1 : 0;
+						var partial2 = ((uint)addIfLE2 <= newWithin1) ? 1 : 0;
+						var partial3 = ((uint)addIfLE3 <= newWithin2) ? 1 : 0;
+						withinCycle = newWithin3;
+						cycles += (partial0 + partial1) + (partial2 + partial3);
+						curHashBuf = ref Unsafe.Add(ref curHashBuf, 4);
+					}
+				}
+			}
+			if (input.Length >= Vector<byte>.Count)
+			{
+				ref var inputEndM1V = ref Unsafe.Subtract(ref inputEnd, Vector<byte>.Count);
+				ref var endHash = ref Unsafe.Add(ref buf[0], Vector<uint>.Count);
+				while (Unsafe.IsAddressLessThanOrEqualTo(ref curInput, ref inputEndM1V))
+				{
+					var vec = Vector.LoadUnsafe(ref curInput);
+					var hash = Part1Helper.Hash(vec.As<byte, uint>());
+					curInput = ref Unsafe.Add(ref curInput, Vector<byte>.Count);
+					hash.StoreUnsafe(ref buf0);
+					ref var curHashBuf = ref MemoryMarshal.GetReference(buf);
+					while (Unsafe.IsAddressLessThan(ref curHashBuf, ref endHash))
+					{
+						uint curHash0 = curHashBuf, curHash1 = Unsafe.Add(ref curHashBuf, 1), curHash2 = Unsafe.Add(ref curHashBuf, 2), curHash3 = Unsafe.Add(ref curHashBuf, 3);
+						var (cyclesToAdd0, addIfLE0, newWithin0) = Part1Helper.GetStepUnsafe((int)curHash0);
+						var (cyclesToAdd1, addIfLE1, newWithin1) = Part1Helper.GetStepUnsafe((int)curHash1);
+						var (cyclesToAdd2, addIfLE2, newWithin2) = Part1Helper.GetStepUnsafe((int)curHash2);
+						var (cyclesToAdd3, addIfLE3, newWithin3) = Part1Helper.GetStepUnsafe((int)curHash3);
+						cycles += (cyclesToAdd0 + cyclesToAdd1) + (cyclesToAdd2 + cyclesToAdd3);
+						var partial0 = ((uint)addIfLE0 <= withinCycle) ? 1 : 0;
+						var partial1 = ((uint)addIfLE1 <= newWithin0) ? 1 : 0;
+						var partial2 = ((uint)addIfLE2 <= newWithin1) ? 1 : 0;
+						var partial3 = ((uint)addIfLE3 <= newWithin2) ? 1 : 0;
+						withinCycle = newWithin3;
+						cycles += (partial0 + partial1) + (partial2 + partial3);
+						curHashBuf = ref Unsafe.Add(ref curHashBuf, 4);
+					}
+				}
+			}
+		}
+		if (input.Length >= sizeof(uint) * 4)
+		{
+			ref var endM16 = ref Unsafe.Subtract(ref inputEnd, sizeof(uint) * 4);
+			while (Unsafe.IsAddressLessThanOrEqualTo(ref curInput, ref endM16))
+			{
+				var cur01 = Unsafe.ReadUnaligned<ulong>(ref curInput);
+				var (hash0, hash1) = Part1Helper.Hash2(cur01);
+				var cur23 = Unsafe.ReadUnaligned<ulong>(ref Unsafe.Add(ref curInput, 8));
+				var (hash2, hash3) = Part1Helper.Hash2(cur23);
+				curInput = ref Unsafe.Add(ref curInput, sizeof(uint) * 4);
+				var (cyclesToAdd0, addIfLE0, newWithin0) = Part1Helper.GetStepUnsafe((int)hash0);
+				var (cyclesToAdd1, addIfLE1, newWithin1) = Part1Helper.GetStepUnsafe((int)hash1);
+				var (cyclesToAdd2, addIfLE2, newWithin2) = Part1Helper.GetStepUnsafe((int)hash2);
+				var (cyclesToAdd3, addIfLE3, newWithin3) = Part1Helper.GetStepUnsafe((int)hash3);
+				cycles += (cyclesToAdd0 + cyclesToAdd1) + (cyclesToAdd2 + cyclesToAdd3);
+				var partial0 = ((uint)addIfLE0 <= withinCycle) ? 1 : 0;
+				var partial1 = ((uint)addIfLE1 <= newWithin0) ? 1 : 0;
+				var partial2 = ((uint)addIfLE2 <= newWithin1) ? 1 : 0;
+				var partial3 = ((uint)addIfLE3 <= newWithin2) ? 1 : 0;
+				withinCycle = newWithin3;
+				cycles += (partial0 + partial1) + (partial2 + partial3);
 			}
 		}
 		if (input.Length >= sizeof(uint))
@@ -228,40 +381,12 @@ public class Program
 			{
 				var cur = Unsafe.ReadUnaligned<uint>(ref curInput);
 				var hash = Part1Helper.Hash(cur);
-				curHashBuf = hash;
 				curInput = ref Unsafe.Add(ref curInput, sizeof(uint));
-				curHashBuf = ref Unsafe.Add(ref curHashBuf, 1);
+				var (cyclesToAdd, addIfLE, newWithin) = Part1Helper.GetStepUnsafe((int)hash);
+				cycles += cyclesToAdd;
+				cycles += ((uint)addIfLE <= withinCycle) ? 1 : 0;
+				withinCycle = newWithin;
 			}
-		}
-		curHashBuf = ref MemoryMarshal.GetReference(hashBufSp);
-		ref var hashBufEnd = ref Unsafe.Add(ref curHashBuf, (uint)hashBufSp.Length);
-		if (hashBufSp.Length >= 4)
-		{
-			ref var hashBufEndM4 = ref Unsafe.Subtract(ref hashBufEnd, 4);
-			while (Unsafe.IsAddressLessThanOrEqualTo(ref curHashBuf, ref hashBufEndM4))
-			{
-				uint curHash0 = curHashBuf, curHash1 = Unsafe.Add(ref curHashBuf, 1), curHash2 = Unsafe.Add(ref curHashBuf, 2), curHash3 = Unsafe.Add(ref curHashBuf, 3);
-				var (cyclesToAdd0, addIfLE0, newWithin0) = Part1Helper.GetStepUnsafe((int)curHash0);
-				var (cyclesToAdd1, addIfLE1, newWithin1) = Part1Helper.GetStepUnsafe((int)curHash1);
-				var (cyclesToAdd2, addIfLE2, newWithin2) = Part1Helper.GetStepUnsafe((int)curHash2);
-				var (cyclesToAdd3, addIfLE3, newWithin3) = Part1Helper.GetStepUnsafe((int)curHash3);
-				cycles += (cyclesToAdd0 + cyclesToAdd1) + (cyclesToAdd2 + cyclesToAdd3);
-				var partial0 = ((uint)addIfLE0 <= withinCycle) ? 1 : 0;
-				var partial1 = ((uint)addIfLE1 <= newWithin0) ? 1 : 0;
-				var partial2 = ((uint)addIfLE2 <= newWithin1) ? 1 : 0;
-				var partial3 = ((uint)addIfLE3 <= newWithin2) ? 1 : 0;
-				withinCycle = newWithin3;
-				cycles += (partial0 + partial1) + (partial2 + partial3);
-				curHashBuf = ref Unsafe.Add(ref curHashBuf, 4);
-			}
-		}
-		while (Unsafe.IsAddressLessThan(ref curHashBuf, ref hashBufEnd))
-		{
-			var (cyclesToAdd, addIfLE, newWithin) = Part1Helper.GetStepUnsafe((int)curHashBuf);
-			cycles += cyclesToAdd;
-			cycles += ((uint)addIfLE <= withinCycle) ? 1 : 0;
-			withinCycle = newWithin;
-			curHashBuf = ref Unsafe.Add(ref curHashBuf, 1);
 		}
 		while (Unsafe.IsAddressLessThan(ref curInput, ref inputEnd))
 		{
@@ -278,7 +403,6 @@ public class Program
 			withinCycle = i;
 			curInput = ref Unsafe.Add(ref curInput, 1);
 		}
-		hashBuf.Dispose();
 		return cycles * 6 + withinCycle;
 	}
 
@@ -333,6 +457,11 @@ public class Program
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public static uint Hash(uint value)
 		{
+			if (Bmi2.IsSupported)
+			{
+				return Bmi2.ParallelBitExtract(value, 0x07070707 << 2);
+			}
+
 			// Drop bottom 2 bits:
 			value >>>= 2;
 
@@ -351,6 +480,41 @@ public class Program
 
 			// Return it
 			return value;
+		}
+
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static (uint, uint) Hash2(ulong value01)
+		{
+			if (Bmi2.X64.IsSupported)
+			{
+				var r = Bmi2.X64.ParallelBitExtract(value01, 0x0707070707070707 << 2);
+				return ((uint)(r & ((1 << 12) - 1)), (uint)(r >> 12));
+			}
+
+			return (Hash((uint)value01), Hash((uint)(value01 >> 32)));
+		}
+
+		[MethodImpl(MethodImplOptions.AggressiveInlining)]
+		public static Vector512<uint> Hash(Vector512<uint> values)
+		{
+			if (Gfni.V512.IsSupported && Avx512BW.IsSupported)
+			{
+				// Shift and mask all bytes at once:
+				// We shift each byte down by 2, mask off bits above the bottom 3, and shift every second back by 3 extra also - all done in 2 gfni instructions and a blend.
+				// We then variably shift the top ushort back by 6, and then combine ushorts pairwise to get the final result.
+				var shiftedAndMasked = Gfni.V512.GaloisFieldAffineTransform(values.AsByte(), Vector512.Create(0x0408100000000000).AsByte(), 0);
+				var shiftedAndMasked2 = shiftedAndMasked.AsUInt16() >> 5;
+				var blended = (shiftedAndMasked.AsUInt16() | shiftedAndMasked2) & Vector512.Create((ushort)0x00FF);
+				return Avx512BW.MultiplyAddAdjacent(blended.AsInt16(), Vector512.Create((uint)((1 << 22) | 1)).AsInt16()).AsUInt32();
+			}
+
+			// Same logic as scalar case:
+			values >>>= 2;
+			values &= Vector512.Create(0x07070707u);
+			var values1 = (values | (values >> 5)) & Vector512.Create((1u << 6) - 1);
+			var values2 = ((values >> 10) | (values >> 15)) & Vector512.Create(((1u << 6) - 1) << 6);
+			values = values1 | values2;
+			return values;
 		}
 
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
