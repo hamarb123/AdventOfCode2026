@@ -203,7 +203,7 @@ class Program
 	}
 
 	// Raw input, LF & fully trimmed input, LF & trailing-blank-line-trimmed input
-	static string Part1Old(string input, string inputStringOriginal, string inputStringPartiallyNormalized)
+	static string Part1Old(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
 	{
 		var p = 0;
 		var s = "roygbv";
@@ -218,7 +218,7 @@ class Program
 	}
 
 	// Raw input, LF & fully trimmed input, LF & trailing-blank-line-trimmed input
-	static string Part2Old(string input, string inputStringOriginal, string inputStringPartiallyNormalized)
+	static string Part2Old(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
 	{
 		var s = "roygbv";
 		var newInput = "";
