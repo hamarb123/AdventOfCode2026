@@ -1,4 +1,6 @@
-﻿namespace Day2;
+﻿using System.Text;
+
+namespace Day2;
 
 class Program
 {
@@ -74,6 +76,10 @@ class Program
 			else break;
 		}
 
+		var inputLfUtf8 = Encoding.UTF8.GetBytes(inputLf);
+		var inputUtf8 = Encoding.UTF8.GetBytes(input);
+		var inputLf2Utf8 = Encoding.UTF8.GetBytes(inputLf2);
+
 		if (checkSamples)
 		{
 			var samples = AdventOfCodeSupport.GetSamples(part, day);
@@ -90,11 +96,15 @@ class Program
 					else break;
 				}
 
+				var sampleInputLfUtf8 = Encoding.UTF8.GetBytes(sampleInputLf);
+				var sampleInputUtf8 = Encoding.UTF8.GetBytes(sampleInput);
+				var sampleInputLf2Utf8 = Encoding.UTF8.GetBytes(sampleInputLf2);
+
 				PuzzleResult actual = default;
 				try
 				{
-					if (part == 1) actual = Part1(sampleInputLf, sampleInput, sampleInputLf2);
-					else if (part == 2) actual = Part2(sampleInputLf, sampleInput, sampleInputLf2);
+					if (part == 1) actual = Part1(sampleInputLf, sampleInput, sampleInputLf2, sampleInputLfUtf8, sampleInputUtf8, sampleInputLf2Utf8);
+					else if (part == 2) actual = Part2(sampleInputLf, sampleInput, sampleInputLf2, sampleInputLfUtf8, sampleInputUtf8, sampleInputLf2Utf8);
 					else throw new ArgumentException("Invalid part number.");
 				}
 				catch (NotImplementedException)
@@ -114,8 +124,8 @@ class Program
 		PuzzleResult result;
 		try
 		{
-			if (part == 1) result = Part1(inputLf, input, inputLf2);
-			else if (part == 2) result = Part2(inputLf, input, inputLf2);
+			if (part == 1) result = Part1(inputLf, input, inputLf2, inputLfUtf8, inputUtf8, inputLf2Utf8);
+			else if (part == 2) result = Part2(inputLf, input, inputLf2, inputLfUtf8, inputUtf8, inputLf2Utf8);
 			else throw new ArgumentException("Invalid part number.");
 		}
 		catch (NotImplementedException)
@@ -132,8 +142,8 @@ class Program
 			try
 			{
 				sw.Start();
-				if (part == 1) result = Part1(inputLf, input, inputLf2);
-				else if (part == 2) result = Part2(inputLf, input, inputLf2);
+				if (part == 1) result = Part1(inputLf, input, inputLf2, inputLfUtf8, inputUtf8, inputLf2Utf8);
+				else if (part == 2) result = Part2(inputLf, input, inputLf2, inputLfUtf8, inputUtf8, inputLf2Utf8);
 				else throw new ArgumentException("Invalid part number.");
 				sw.Stop();
 				result.ConsumeVolatilely();
@@ -154,8 +164,8 @@ class Program
 			{
 				try
 				{
-					if (part == 1) result = Part1(inputLf, input, inputLf2);
-					else if (part == 2) result = Part2(inputLf, input, inputLf2);
+					if (part == 1) result = Part1(inputLf, input, inputLf2, inputLfUtf8, inputUtf8, inputLf2Utf8);
+					else if (part == 2) result = Part2(inputLf, input, inputLf2, inputLfUtf8, inputUtf8, inputLf2Utf8);
 					else throw new ArgumentException("Invalid part number.");
 					result.ConsumeVolatilely();
 				}
@@ -174,8 +184,8 @@ class Program
 				while (runs == 0 || sw.ElapsedMilliseconds < 2500)
 				{
 					runs++;
-					if (part == 1) result = Part1(inputLf, input, inputLf2);
-					else if (part == 2) result = Part2(inputLf, input, inputLf2);
+					if (part == 1) result = Part1(inputLf, input, inputLf2, inputLfUtf8, inputUtf8, inputLf2Utf8);
+					else if (part == 2) result = Part2(inputLf, input, inputLf2, inputLfUtf8, inputUtf8, inputLf2Utf8);
 					else throw new ArgumentException("Invalid part number.");
 					result.ConsumeVolatilely();
 				}
@@ -222,9 +232,9 @@ class Program
 	}
 
 	[SkipLocalsInit]
-	static int Part1(string input, string inputStringOriginal, string inputStringPartiallyNormalized)
+	static int Part1(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
 	{
-		ref var input0 = ref MemoryMarshal.GetReference(input.AsSpan());
+		ref var input0 = ref MemoryMarshal.GetReference(inputUtf8.AsSpan());
 		ref var curInput = ref input0;
 		ref var inputEnd = ref Unsafe.Add(ref input0, (uint)input.Length);
 		var cycles = 0;
@@ -232,15 +242,15 @@ class Program
 		var hashBuf = new PooledArray<uint>(stackalloc uint[2048], input.Length / 4);
 		var hashBufSp = hashBuf.Span;
 		ref var curHashBuf = ref MemoryMarshal.GetReference(hashBufSp);
-		if (input.Length >= Vector<ushort>.Count * 2)
+		if (input.Length >= Vector<byte>.Count)
 		{
-			ref var inputEndM2V = ref Unsafe.Subtract(ref inputEnd, Vector<ushort>.Count * 2);
+			ref var inputEndM2V = ref Unsafe.Subtract(ref inputEnd, Vector<byte>.Count);
 			while (Unsafe.IsAddressLessThanOrEqualTo(ref curInput, ref inputEndM2V))
 			{
-				var vec = Vector.Narrow(Vector.LoadUnsafe(ref Unsafe.As<char, ushort>(ref curInput)), Vector.LoadUnsafe(ref Unsafe.As<char, ushort>(ref curInput), (uint)Vector<ushort>.Count));
+				var vec = Vector.LoadUnsafe(ref curInput);
 				var hash = Part1Helper.Hash(vec.As<byte, uint>());
 				Vector.StoreUnsafe(hash, ref curHashBuf);
-				curInput = ref Unsafe.Add(ref curInput, Vector<ushort>.Count * 2);
+				curInput = ref Unsafe.Add(ref curInput, Vector<byte>.Count);
 				curHashBuf = ref Unsafe.Add(ref curHashBuf, Vector<uint>.Count);
 			}
 		}
@@ -249,7 +259,7 @@ class Program
 			ref var endM4 = ref Unsafe.Subtract(ref inputEnd, sizeof(uint));
 			while (Unsafe.IsAddressLessThanOrEqualTo(ref curInput, ref endM4))
 			{
-				var cur = Vector128.Narrow(Vector128.CreateScalarUnsafe(Unsafe.ReadUnaligned<ulong>(ref Unsafe.As<char, byte>(ref curInput))).AsUInt16(), default).AsUInt32().GetElement(0);
+				var cur = Unsafe.ReadUnaligned<uint>(ref curInput);
 				var hash = Part1Helper.Hash(cur);
 				curHashBuf = hash;
 				curInput = ref Unsafe.Add(ref curInput, sizeof(uint));
@@ -290,11 +300,11 @@ class Program
 		{
 			var i = curInput switch
 			{
-				'r' => 0,
-				'o' => 1,
-				'y' => 2,
-				'g' => 3,
-				'b' => 4,
+				(byte)'r' => 0,
+				(byte)'o' => 1,
+				(byte)'y' => 2,
+				(byte)'g' => 3,
+				(byte)'b' => 4,
 				_ => 5,
 			};
 			cycles += ((uint)i <= withinCycle) ? 1 : 0;
@@ -398,25 +408,25 @@ class Program
 		}
 	}
 
-	static int Part2(string input, string inputStringOriginal, string inputStringPartiallyNormalized)
+	static int Part2(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
 	{
-		if (input.Contains('o'))
+		if (inputUtf8.Contains((byte)'o'))
 		{
 			return input.Length * 6 - 5;
 		}
-		else if (input.Contains('y'))
+		else if (inputUtf8.Contains((byte)'y'))
 		{
 			return input.Length * 6 - 4;
 		}
-		else if (input.Contains('g'))
+		else if (inputUtf8.Contains((byte)'g'))
 		{
 			return input.Length * 6 - 3;
 		}
-		else if (input.Contains('b'))
+		else if (inputUtf8.Contains((byte)'b'))
 		{
 			return input.Length * 6 - 2;
 		}
-		else if (input.Contains('v'))
+		else if (inputUtf8.Contains((byte)'v'))
 		{
 			return input.Length * 6 - 1;
 		}
