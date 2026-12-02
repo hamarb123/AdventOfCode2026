@@ -1,6 +1,6 @@
 ﻿namespace Day4;
 
-class Program
+public class Program
 {
 	// Entry point
 	const int day = 4;
