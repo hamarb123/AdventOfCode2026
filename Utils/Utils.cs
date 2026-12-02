@@ -1122,4 +1122,48 @@ public static class Utils
 	{
 		return s.AsSpan().FindNumbers<TNumber>();
 	}
+
+	// Range delimited by '-'.
+	public static (TNumber Min, TNumber Max)[] FindRanges<TNumber>(this ReadOnlySpan<char> s) where TNumber : ISpanParsable<TNumber>
+	{
+		PooledList<(TNumber, TNumber)> tmp = new();
+
+		foreach (var sp in s.SpanSplitAny(_numberSplits, findInverse: true))
+		{
+			if (sp.Length > 0)
+			{
+				var idx = sp[1..].IndexOf('-');
+				TNumber min, max;
+				if (idx >= 0)
+				{
+					min = TNumber.Parse(sp[..(1 + idx)], CultureInfo.InvariantCulture);
+					max = TNumber.Parse(sp[(2 + idx)..], CultureInfo.InvariantCulture);
+				}
+				else
+				{
+					min = TNumber.Parse(sp, CultureInfo.InvariantCulture);
+					max = min;
+				}
+				tmp.Add((min, max));
+			}
+		}
+
+		var arr = tmp.Span.ToArray();
+		tmp.Dispose();
+		return arr;
+	}
+
+	// Range delimited by '-'.
+	public static (TNumber Min, TNumber Max)[] FindRanges<TNumber>(this string s) where TNumber : ISpanParsable<TNumber>
+	{
+		return s.AsSpan().FindRanges<TNumber>();
+	}
+
+	public static void SplitByDoubleLF(this ReadOnlySpan<char> s, out ReadOnlySpan<char> first, out ReadOnlySpan<char> second)
+	{
+		var idx = s.IndexOf("\n\n");
+		if (idx < 0) throw new ArgumentOutOfRangeException(nameof(s), "The input does not contain \\n\\n.");
+		first = s[..idx];
+		second = s[(idx + 2)..];
+	}
 }
