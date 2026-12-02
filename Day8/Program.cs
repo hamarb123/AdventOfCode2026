@@ -74,6 +74,10 @@ class Program
 			else break;
 		}
 
+		var inputLfUtf8 = Encoding.UTF8.GetBytes(inputLf);
+		var inputUtf8 = Encoding.UTF8.GetBytes(input);
+		var inputLf2Utf8 = Encoding.UTF8.GetBytes(inputLf2);
+
 		if (checkSamples)
 		{
 			var samples = AdventOfCodeSupport.GetSamples(part, day);
@@ -90,11 +94,15 @@ class Program
 					else break;
 				}
 
+				var sampleInputLfUtf8 = Encoding.UTF8.GetBytes(sampleInputLf);
+				var sampleInputUtf8 = Encoding.UTF8.GetBytes(sampleInput);
+				var sampleInputLf2Utf8 = Encoding.UTF8.GetBytes(sampleInputLf2);
+
 				PuzzleResult actual = default;
 				try
 				{
-					if (part == 1) actual = Part1(sampleInputLf, sampleInput, sampleInputLf2);
-					else if (part == 2) actual = Part2(sampleInputLf, sampleInput, sampleInputLf2);
+					if (part == 1) actual = Part1(sampleInputLf, sampleInput, sampleInputLf2, sampleInputLfUtf8, sampleInputUtf8, sampleInputLf2Utf8);
+					else if (part == 2) actual = Part2(sampleInputLf, sampleInput, sampleInputLf2, sampleInputLfUtf8, sampleInputUtf8, sampleInputLf2Utf8);
 					else throw new ArgumentException("Invalid part number.");
 				}
 				catch (NotImplementedException)
@@ -114,8 +122,8 @@ class Program
 		PuzzleResult result;
 		try
 		{
-			if (part == 1) result = Part1(inputLf, input, inputLf2);
-			else if (part == 2) result = Part2(inputLf, input, inputLf2);
+			if (part == 1) result = Part1(inputLf, input, inputLf2, inputLfUtf8, inputUtf8, inputLf2Utf8);
+			else if (part == 2) result = Part2(inputLf, input, inputLf2, inputLfUtf8, inputUtf8, inputLf2Utf8);
 			else throw new ArgumentException("Invalid part number.");
 		}
 		catch (NotImplementedException)
@@ -132,8 +140,8 @@ class Program
 			try
 			{
 				sw.Start();
-				if (part == 1) result = Part1(inputLf, input, inputLf2);
-				else if (part == 2) result = Part2(inputLf, input, inputLf2);
+				if (part == 1) result = Part1(inputLf, input, inputLf2, inputLfUtf8, inputUtf8, inputLf2Utf8);
+				else if (part == 2) result = Part2(inputLf, input, inputLf2, inputLfUtf8, inputUtf8, inputLf2Utf8);
 				else throw new ArgumentException("Invalid part number.");
 				sw.Stop();
 				result.ConsumeVolatilely();
@@ -154,8 +162,8 @@ class Program
 			{
 				try
 				{
-					if (part == 1) result = Part1(inputLf, input, inputLf2);
-					else if (part == 2) result = Part2(inputLf, input, inputLf2);
+					if (part == 1) result = Part1(inputLf, input, inputLf2, inputLfUtf8, inputUtf8, inputLf2Utf8);
+					else if (part == 2) result = Part2(inputLf, input, inputLf2, inputLfUtf8, inputUtf8, inputLf2Utf8);
 					else throw new ArgumentException("Invalid part number.");
 					result.ConsumeVolatilely();
 				}
@@ -174,8 +182,8 @@ class Program
 				while (runs == 0 || sw.ElapsedMilliseconds < 2500)
 				{
 					runs++;
-					if (part == 1) result = Part1(inputLf, input, inputLf2);
-					else if (part == 2) result = Part2(inputLf, input, inputLf2);
+					if (part == 1) result = Part1(inputLf, input, inputLf2, inputLfUtf8, inputUtf8, inputLf2Utf8);
+					else if (part == 2) result = Part2(inputLf, input, inputLf2, inputLfUtf8, inputUtf8, inputLf2Utf8);
 					else throw new ArgumentException("Invalid part number.");
 					result.ConsumeVolatilely();
 				}
@@ -193,7 +201,7 @@ class Program
 	}
 
 	// Raw input, LF & fully trimmed input, LF & trailing-blank-line-trimmed input
-	static string Part1(string input, string inputStringOriginal, string inputStringPartiallyNormalized)
+	static string Part1(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
 	{
 		string result = ""; // Result string
 		PooledList<char> l = new(stackalloc char[128]); // Buffer
@@ -209,7 +217,7 @@ class Program
 	}
 
 	// Raw input, LF & fully trimmed input, LF & trailing-blank-line-trimmed input
-	static string Part2(string input, string inputStringOriginal, string inputStringPartiallyNormalized)
+	static string Part2(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
 	{
 		throw new NotImplementedException();
 	}
