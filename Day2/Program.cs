@@ -228,7 +228,7 @@ class Program
 			var ct = input.Count(c);
 			newInput += new string(c, ct);
 		}
-		return Part1Old(newInput, newInput, newInput);
+		return Part1Old(newInput, newInput, newInput, null!, null!, null!);
 	}
 
 	[SkipLocalsInit]
