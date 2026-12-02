@@ -1,6 +1,6 @@
 ﻿namespace Template;
 
-class Program
+public class Program
 {
 	// Entry point
 	const int day = 0;
