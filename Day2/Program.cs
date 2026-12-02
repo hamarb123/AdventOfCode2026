@@ -1,6 +1,4 @@
-﻿using System.Text;
-
-namespace Day2;
+﻿namespace Day2;
 
 class Program
 {
