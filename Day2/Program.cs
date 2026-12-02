@@ -61,7 +61,6 @@ class Program
 	}
 
 	// Run part helper
-	private static volatile string? _result = null;
 	private static string? RunPart(bool checkSamples, bool runBenchmarks, int part, int day, string input)
 	{
 		var inputLf = input.ReplaceLineEndings("\n").Trim();
@@ -91,7 +90,7 @@ class Program
 					else break;
 				}
 
-				string? actual = null;
+				PuzzleResult actual = default;
 				try
 				{
 					if (part == 1) actual = Part1(sampleInputLf, sampleInput, sampleInputLf2);
@@ -103,16 +102,16 @@ class Program
 					return null;
 				}
 
-				if (actual != sampleResult)
+				if (actual.ToString() != sampleResult)
 				{
-					Console.WriteLine($"Failed on sample input {sampleInput}\nActual:  {actual}\nExpected: {sampleResult}".ReplaceLineEndings());
+					Console.WriteLine($"Failed on sample input {sampleInput}\nActual:  {actual.ToString()}\nExpected: {sampleResult}".ReplaceLineEndings());
 					return null;
 				}
 			}
 		}
 
 		Stopwatch sw = Stopwatch.StartNew();
-		string result;
+		PuzzleResult result;
 		try
 		{
 			if (part == 1) result = Part1(inputLf, input, inputLf2);
@@ -124,7 +123,7 @@ class Program
 			return null;
 		}
 		sw.Stop();
-		Console.WriteLine($"Part {part}: {result}");
+		Console.WriteLine($"Part {part}: {result.ToString()}");
 		Console.WriteLine(sw.Elapsed.TotalSeconds + "s");
 		if (runBenchmarks)
 		{
@@ -137,7 +136,7 @@ class Program
 				else if (part == 2) result = Part2(inputLf, input, inputLf2);
 				else throw new ArgumentException("Invalid part number.");
 				sw.Stop();
-				_result = result;
+				result.ConsumeVolatilely();
 			}
 			catch (NotImplementedException)
 			{
@@ -158,7 +157,7 @@ class Program
 					if (part == 1) result = Part1(inputLf, input, inputLf2);
 					else if (part == 2) result = Part2(inputLf, input, inputLf2);
 					else throw new ArgumentException("Invalid part number.");
-					_result = result;
+					result.ConsumeVolatilely();
 				}
 				catch (NotImplementedException)
 				{
@@ -178,7 +177,7 @@ class Program
 					if (part == 1) result = Part1(inputLf, input, inputLf2);
 					else if (part == 2) result = Part2(inputLf, input, inputLf2);
 					else throw new ArgumentException("Invalid part number.");
-					_result = result;
+					result.ConsumeVolatilely();
 				}
 			}
 			catch (NotImplementedException)
@@ -190,7 +189,7 @@ class Program
 			Console.WriteLine($"{runs} re-runs give: {sw.Elapsed.TotalNanoseconds / runs:N0}ns, {allocatedTotal / runs:N0}B.");
 			exitBenchmarks:;
 		}
-		return result;
+		return result.ToString();
 	}
 
 	// Raw input, LF & fully trimmed input, LF & trailing-blank-line-trimmed input
