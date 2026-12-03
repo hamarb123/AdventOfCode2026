@@ -197,6 +197,8 @@ public class Program
 				}
 			}
 		}
+
+		l.Dispose();
 		return count;
 	}
 
@@ -229,6 +231,8 @@ public class Program
 				}
 			}
 		}
+
+		l.Dispose();
 		return count;
 	}
 }
