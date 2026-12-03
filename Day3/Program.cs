@@ -170,24 +170,65 @@ public class Program
 	}
 
 	// Raw input, LF & fully trimmed input, LF & trailing-blank-line-trimmed input
-	static string Part1(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
+	static int Part1(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
 	{
-		string result = ""; // Result string
 		PooledList<char> l = new(stackalloc char[128]); // Buffer
 		var g = Utils.ReadGrid(input, ref l, out var w, out var h); // Read input as a grid with auto width & height detection
 		var g2 = g.ToArray(); // Grid as array
 		var grid = new Grid<char>(g2, w, h); // Grid as helper type
 
-		throw new NotImplementedException();
-
-		done:
-		l.Dispose();
-		return result;
+		int count = 0;
+		for (int i = 0; i < grid.Width; i++)
+		{
+			for (int j = 0; j < grid.Height; j++)
+			{
+				if (grid[i, j].Value == '#')
+				{
+					for (int k = 1; i + k < grid.Width && j + k < grid.Height; k++)
+					{
+						if (grid[i + k, j + k].Value == '#')
+						{
+							if (grid[i, j + k].Value == '#' && grid[i + k, j].Value == '#')
+							{
+								count++;
+							}
+						}
+					}
+				}
+			}
+		}
+		return count;
 	}
 
 	// Raw input, LF & fully trimmed input, LF & trailing-blank-line-trimmed input
-	static string Part2(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
+	static int Part2(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
 	{
-		throw new NotImplementedException();
+		PooledList<char> l = new(stackalloc char[128]); // Buffer
+		var g = Utils.ReadGrid(input, ref l, out var w, out var h); // Read input as a grid with auto width & height detection
+		var g2 = g.ToArray(); // Grid as array
+		var grid = new Grid<char>(g2, w, h); // Grid as helper type
+
+		int count = 0;
+		for (int i = 0; i < grid.Width; i++)
+		{
+			for (int j = 0; j < grid.Height; j++)
+			{
+				for (int k = 1; i + k < grid.Width && k + j < grid.Height; k++)
+				{
+					for (int k1 = 0; k1 < k; k1++)
+					{
+						var p1 = (i + k1, j);
+						var p2 = (i + k - k1, j + k);
+						var p3 = (i, j + k - k1);
+						var p4 = (i + k, j + k1);
+						if (grid[p1.Item1, p1.Item2].Value == '#' && grid[p2.Item1, p2.Item2].Value == '#' && grid[p3.Item1, p3.Item2].Value == '#' && grid[p4.Item1, p4.Item2].Value == '#')
+						{
+							count++;
+						}
+					}
+				}
+			}
+		}
+		return count;
 	}
 }
