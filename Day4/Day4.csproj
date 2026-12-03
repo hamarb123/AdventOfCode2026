@@ -13,6 +13,7 @@
     <Using Include="System.Buffers" />
     <Using Include="System.Diagnostics" />
     <Using Include="System.Diagnostics.CodeAnalysis" />
+    <Using Include="System.Drawing" />
     <Using Include="System.Numerics" />
     <Using Include="System.Numerics.Tensors" />
     <Using Include="System.Runtime.InteropServices" />
