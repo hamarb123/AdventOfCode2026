@@ -170,24 +170,99 @@ public class Program
 	}
 
 	// Raw input, LF & fully trimmed input, LF & trailing-blank-line-trimmed input
-	static string Part1(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
+	static int Part1(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
 	{
-		string result = ""; // Result string
-		PooledList<char> l = new(stackalloc char[128]); // Buffer
-		var g = Utils.ReadGrid(input, ref l, out var w, out var h); // Read input as a grid with auto width & height detection
-		var g2 = g.ToArray(); // Grid as array
-		var grid = new Grid<char>(g2, w, h); // Grid as helper type
+		var barcodes = input.Split('\n');
+		var sum = 0;
+		var colors = "roygbv";
+		foreach (var barcode in barcodes)
+		{
+			bool Matches(string test)
+			{
+				for (int i = 0; i < barcode.Length; i++)
+				{
+					if (!(test[i % test.Length] == barcode[i] || barcode[i] == '?'))
+					{
+						return false;
+					}
+				}
+				return true;
+			}
+			bool MatchesStart(string test)
+			{
+				for (int i = 0; i < test.Length; i++)
+				{
+					if (!(test[i % test.Length] == barcode[i] || barcode[i] == '?'))
+					{
+						return false;
+					}
+				}
+				return true;
+			}
 
-		throw new NotImplementedException();
+			int Try(string current)
+			{
+				if (current.Length > 0)
+				{
+					if (Matches(current)) return current.Length;
+					if (!MatchesStart(current)) return int.MaxValue;
+				}
 
-		done:
-		l.Dispose();
-		return result;
+				if (current.Length < barcode.Length)
+				{
+					var min = int.MaxValue;
+					foreach (var c in colors)
+					{
+						min = int.Min(Try($"{current}{c}"), min);
+					}
+					return min;
+				}
+				else
+				{
+					return int.MaxValue;
+				}
+			}
+
+			var x = Try("");
+			if (x > 1000) throw new Exception();
+			sum += x;
+		}
+
+		return sum;
 	}
 
 	// Raw input, LF & fully trimmed input, LF & trailing-blank-line-trimmed input
-	static string Part2(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
+	static int Part2(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
 	{
-		throw new NotImplementedException();
+		var barcode = input.Replace("\n", "");
+		char[] pattern = new char[barcode.Length];
+		bool Matches(ReadOnlySpan<char> test)
+		{
+			for (int i = 0; i < barcode.Length; i++)
+			{
+				if (!(test[i % test.Length] == barcode[i] || barcode[i] == '?'))
+				{
+					return false;
+				}
+			}
+			return true;
+		}
+		for (int i = 1; i <= barcode.Length; i++)
+		{
+			pattern.AsSpan().Fill('r');
+			for (int k = 0; k < barcode.Length; k++)
+			{
+				var pos = k.Mod(i);
+				if (barcode[k] != '?')
+				{
+					pattern[pos] = barcode[k];
+				}
+			}
+			if (Matches(pattern.AsSpan(0, i)))
+			{
+				return i;
+			}
+		}
+		return -1;
 	}
 }
