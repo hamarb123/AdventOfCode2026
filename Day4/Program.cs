@@ -279,17 +279,17 @@ public class Program
 			loop:
 			for (int i = 1; i <= barcode.Length; i++)
 			{
-				pattern[..i].Fill('?');
-				for (int k = 0; k < barcode.Length; k++)
+				barcode[0..i].CopyTo(pattern);
+				for (int k = i, j = 0; k < barcode.Length; k++, j++)
 				{
-					var pos = k.Mod(i);
+					if (j >= i) j = 0;
 					if (barcode[k] != '?')
 					{
-						if (pattern[pos] != '?' && pattern[pos] != barcode[k])
+						if (pattern[j] != '?' && pattern[j] != barcode[k])
 						{
 							continue loop;
 						}
-						pattern[pos] = barcode[k];
+						pattern[j] = barcode[k];
 					}
 				}
 				result = i;
@@ -312,17 +312,17 @@ public class Program
 		loop:
 		for (int i = 1; i <= barcode.Length; i++)
 		{
-			pattern[..i].Fill('?');
-			for (int k = 0; k < barcode.Length; k++)
+			barcode.AsSpan(0, i).CopyTo(pattern);
+			for (int k = i, j = 0; k < barcode.Length; k++, j++)
 			{
-				var pos = k.Mod(i);
+				if (j >= i) j = 0;
 				if (barcode[k] != '?')
 				{
-					if (pattern[pos] != '?' && pattern[pos] != barcode[k])
+					if (pattern[j] != '?' && pattern[j] != barcode[k])
 					{
 						continue loop;
 					}
-					pattern[pos] = barcode[k];
+					pattern[j] = barcode[k];
 				}
 			}
 			return i;
