@@ -170,7 +170,7 @@ public class Program
 	}
 
 	// Raw input, LF & fully trimmed input, LF & trailing-blank-line-trimmed input
-	static int Part1(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
+	static int Part1Original(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
 	{
 		var barcodes = input.Split('\n');
 		var sum = 0;
@@ -232,7 +232,7 @@ public class Program
 	}
 
 	// Raw input, LF & fully trimmed input, LF & trailing-blank-line-trimmed input
-	static int Part2(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
+	static int Part2Original(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
 	{
 		var barcode = input.Replace("\n", "");
 		char[] pattern = new char[barcode.Length];
@@ -262,6 +262,70 @@ public class Program
 			{
 				return i;
 			}
+		}
+		return -1;
+	}
+
+	// Raw input, LF & fully trimmed input, LF & trailing-blank-line-trimmed input
+	static int Part1(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
+	{
+		var sum = 0;
+		Span<char> pattern = stackalloc char[16];
+
+		foreach (var barcode in input.EnumerateLines())
+		{
+			if (pattern.Length < barcode.Length) pattern = new char[barcode.Length];
+			int result = -1;
+			loop:
+			for (int i = 1; i <= barcode.Length; i++)
+			{
+				pattern[..i].Fill('?');
+				for (int k = 0; k < barcode.Length; k++)
+				{
+					var pos = k.Mod(i);
+					if (barcode[k] != '?')
+					{
+						if (pattern[pos] != '?' && pattern[pos] != barcode[k])
+						{
+							continue loop;
+						}
+						pattern[pos] = barcode[k];
+					}
+				}
+				result = i;
+				break;
+			}
+
+			if (result < 0) throw new Exception(barcode.ToString());
+			sum += result;
+		}
+
+		return sum;
+	}
+
+	// Raw input, LF & fully trimmed input, LF & trailing-blank-line-trimmed input
+	static int Part2(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
+	{
+		var barcode = input.Replace("\n", "");
+		PooledArray<char> patternBuf = new(default, barcode.Length);
+		var pattern = patternBuf.Span[..barcode.Length];
+		loop:
+		for (int i = 1; i <= barcode.Length; i++)
+		{
+			pattern[..i].Fill('?');
+			for (int k = 0; k < barcode.Length; k++)
+			{
+				var pos = k.Mod(i);
+				if (barcode[k] != '?')
+				{
+					if (pattern[pos] != '?' && pattern[pos] != barcode[k])
+					{
+						continue loop;
+					}
+					pattern[pos] = barcode[k];
+				}
+			}
+			return i;
 		}
 		return -1;
 	}
