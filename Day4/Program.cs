@@ -325,6 +325,7 @@ public class Program
 					pattern[j] = barcode[k];
 				}
 			}
+			patternBuf.Dispose();
 			return i;
 		}
 		patternBuf.Dispose();
