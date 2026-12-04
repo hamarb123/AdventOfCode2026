@@ -327,6 +327,7 @@ public class Program
 			}
 			return i;
 		}
+		patternBuf.Dispose();
 		return -1;
 	}
 }
