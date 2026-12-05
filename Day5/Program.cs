@@ -170,24 +170,135 @@ public class Program
 	}
 
 	// Raw input, LF & fully trimmed input, LF & trailing-blank-line-trimmed input
-	static string Part1(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
+	static BigInteger Part1(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
 	{
-		string result = ""; // Result string
-		PooledList<char> l = new(stackalloc char[128]); // Buffer
-		var g = Utils.ReadGrid(input, ref l, out var w, out var h); // Read input as a grid with auto width & height detection
-		var g2 = g.ToArray(); // Grid as array
-		var grid = new Grid<char>(g2, w, h); // Grid as helper type
-
-		throw new NotImplementedException();
-
-		done:
-		l.Dispose();
-		return result;
+		var buttons = input.Split(' ');
+		HashSet<BigInteger> reached = [];
+		PriorityQueue<(BigInteger, int), int> d = new();
+		static BigInteger ApplyButton(BigInteger current, string button)
+		{
+			if (button == "[bksp]")
+			{
+				if (current == 0) return 0;
+				if (current < 10) return 0;
+				return BigInteger.Parse(current.ToString()[..^1]);
+			}
+			if (button == "[oct]")
+			{
+				if (current == 0) return 0;
+				string s = "";
+				while (current > 0)
+				{
+					s = (current % 8).ToString() + s;
+					current /= 8;
+				}
+				return BigInteger.Parse(s);
+			}
+			if (button is ['[', { } a, '-', '>', { } b, ']'])
+			{
+				return BigInteger.Parse(current.ToString().Replace("" + a, "" + b));
+			}
+			if (button is ['[', '/', { } c, ']'])
+			{
+				return current / (c - '0');
+			}
+			if (button is ['[', '*', { } d, ']'])
+			{
+				return current * (d - '0');
+			}
+			if (button is ['[', { } e, ']'])
+			{
+				return current * 10 + (e - '0');
+			}
+			throw new Exception("invalid: " + button);
+		}
+		foreach (var button in buttons)
+		{
+			var x = ApplyButton(0, button);
+			if (!reached.Add(x)) continue;
+			d.Enqueue((x, 1), 1);
+		}
+		while (d.Count > 0)
+		{
+			var (x, p) = d.Dequeue();
+			if (p >= 3) continue;
+			p++;
+			foreach (var button in buttons)
+			{
+				var y = ApplyButton(x, button);
+				if (!reached.Add(y)) continue;
+				d.Enqueue((y, p), p);
+			}
+		}
+		return reached.Aggregate((BigInteger)0, (x, y) => x + y);
 	}
 
 	// Raw input, LF & fully trimmed input, LF & trailing-blank-line-trimmed input
-	static string Part2(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
+	static BigInteger Part2(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
 	{
-		throw new NotImplementedException();
+		var buttons = input.Split(' ');
+		HashSet<BigInteger> reached = [];
+		PriorityQueue<(BigInteger, int), int> d = new();
+		static BigInteger? ApplyButton(BigInteger current, string button)
+		{
+			BigInteger? result = null;
+			if (button == "[bksp]")
+			{
+				if (current == 0) return 0;
+				if (current < 10) return 0;
+				result = BigInteger.Parse(current.ToString()[..^1]);
+			}
+			if (button == "[oct]")
+			{
+				if (current == 0) return 0;
+				string s = "";
+				while (current > 0)
+				{
+					s = (current % 8).ToString() + s;
+					current /= 8;
+				}
+				result = BigInteger.Parse(s);
+			}
+			if (button is ['[', { } a, '-', '>', { } b, ']'])
+			{
+				result = BigInteger.Parse(current.ToString().Replace("" + a, "" + b));
+			}
+			if (button is ['[', '/', { } c, ']'])
+			{
+				result = current / (c - '0');
+			}
+			if (button is ['[', '*', { } d, ']'])
+			{
+				result = current * (d - '0');
+			}
+			if (button is ['[', { } e, ']'])
+			{
+				result = current * 10 + (e - '0');
+			}
+			if (result == null) throw new Exception("invalid: " + button);
+			if (result > 9999) return null;
+			return result;
+		}
+		foreach (var button in buttons)
+		{
+			var x = ApplyButton(0, button);
+			if (x is null) continue;
+			if (!reached.Add(x.Value)) continue;
+			d.Enqueue((x.Value, 1), 1);
+		}
+		while (d.Count > 0)
+		{
+			var (x, p) = d.Dequeue();
+			//if (p >= 3) continue;
+			p++;
+			foreach (var button in buttons)
+			{
+				var y = ApplyButton(x, button);
+				if (y is null) continue;
+				if (!reached.Add(y.Value)) continue;
+				d.Enqueue((y.Value, p), p);
+			}
+		}
+		return reached.Aggregate((BigInteger)0, (x, y) => x + y);
 	}
 }
