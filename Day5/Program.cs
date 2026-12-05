@@ -173,7 +173,7 @@ public class Program
 	static BigInteger Part1(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
 	{
 		var buttons = input.Split(' ');
-		HashSet<BigInteger> reached = [];
+		HashSet<BigInteger> reached = [0];
 		PriorityQueue<(BigInteger, int), int> d = new();
 		static BigInteger ApplyButton(BigInteger current, string button)
 		{
@@ -237,7 +237,7 @@ public class Program
 	static BigInteger Part2(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
 	{
 		var buttons = input.Split(' ');
-		HashSet<BigInteger> reached = [];
+		HashSet<BigInteger> reached = [0];
 		PriorityQueue<(BigInteger, int), int> d = new();
 		static BigInteger? ApplyButton(BigInteger current, string button)
 		{
