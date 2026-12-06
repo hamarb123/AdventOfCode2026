@@ -142,7 +142,7 @@ public static partial class AdventOfCodeSupport
 		RunWithLock(() =>
 		{
 			var path = Path.Combine(ProjectRoot, year.ToString(CultureInfo.InvariantCulture), day.ToString(CultureInfo.InvariantCulture), "solved.txt");
-			var list = !File.Exists(path) ? [part] : File.ReadAllText(path).Split(',').Select(int.Parse).Append(part).Distinct().ToArray();
+			var list = !File.Exists(path) ? [part] : File.ReadAllText(path).Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).Append(part).Distinct().ToArray();
 			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 			File.WriteAllText(path, string.Join(",", list.Select((x) => x.ToString(CultureInfo.InvariantCulture))));
 		});
