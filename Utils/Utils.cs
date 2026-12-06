@@ -1166,4 +1166,26 @@ public static class Utils
 		first = s[..idx];
 		second = s[(idx + 2)..];
 	}
+
+	public static IEnumerable<(T Value, TPriority Priority)> UniformCostSearchEnumerate<T, TPriority>(IEnumerable<(T Value, TPriority Priority)> initialValues, Func<T, TPriority, IEnumerable<(T Value, TPriority Priority)>> childGenerator, IEqualityComparer<T>? equalityComparer = null, IComparer<TPriority>? priorityComparer = null)
+	{
+		PriorityQueue<T, TPriority> pq = new(priorityComparer);
+		HashSet<T> seenValues = [with(equalityComparer)];
+		foreach (var x in initialValues) pq.Enqueue(x.Value, x.Priority);
+		while (pq.TryDequeue(out var x, out var p))
+		{
+			if (!seenValues.Add(x)) continue;
+			yield return (x, p);
+			foreach (var y in childGenerator(x, p))
+			{
+				if (seenValues.Contains(y.Value)) continue;
+				pq.Enqueue(y.Value, y.Priority);
+			}
+		}
+	}
+
+	public static IEnumerable<T> UniformCostSearchEnumerateValues<T>(IEnumerable<T> initialValues, Func<T, long, IEnumerable<(T Value, long Priority)>> childGenerator, IEqualityComparer<T>? equalityComparer = null)
+	{
+		return UniformCostSearchEnumerate(initialValues.Select((x) => (x, 0L)), childGenerator, equalityComparer).Select((x) => x.Value);
+	}
 }
