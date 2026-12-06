@@ -221,6 +221,42 @@ public class Program
 				list2.Add(i);
 			}
 		}
+		/*
+		var d1 = Utils.Dijkstra((x, d) => connections[x].Select((y) => (y, d + 1)), (x) => x == 2026, null, [(1, 0)]).Distance;
+		var d2 = Utils.Dijkstra((x, d) => connections[x].Select((y) => (y, d + 1)), (x) => x == 2026, null, [(2, 0)]).Distance;
+		var d3 = Utils.Dijkstra((x, d) => connections[x].Select((y) => (y, d + 1)), (x) => x == 2026, null, [(3, 0)]).Distance;
+		var p1 = Enumerable.Range(-d1, d1 * 2 + 1).SelectMany((x) => Enumerable.Range(-d1, d1 * 2 + 1).Select((y) => new Point(47 + x, 30 + y))).Where((pt) => int.Abs(pt.X - 47) + int.Abs(pt.Y - 30) == d1 && int.Abs(pt.X - 29) + int.Abs(pt.Y - 59) == d2 && int.Abs(pt.X - 56) + int.Abs(pt.Y - 35) == d3).ToArray();
+		var p2 = p1.Where((p) => Enumerable.Range(0, 1 << (2 * connections[2026].Count)).SelectMany((x) =>
+		{
+			var n = connections[2026];
+			var i1 = x % 4;
+			var i2 = x / 4 % 4;
+			var i3 = x / 16 % 4;
+			var i4 = x / 64 % 4;
+			var pts = n.Select((x, i) => (x, i switch
+			{
+				0 => i1,
+				1 => i2,
+				2 => i3,
+				3 => i4,
+			} switch
+			{
+				0 => p + new Size(0, 1),
+				1 => p + new Size(0, -1),
+				2 => p + new Size(1, 0),
+				3 => p + new Size(-1, 0),
+			})).ToArray();
+			if (pts.Distinct().Count() != pts.Length) return [];
+			return (IEnumerable<(int ID, Point Point)[]>)[pts];
+		}).Any((pts) => pts.All((q) =>
+		{
+			var d1 = Utils.Dijkstra((x, d) => connections[x].Select((y) => (y, d + 1)), (x) => x == q.ID, null, [(1, 0)]).Distance;
+			var d2 = Utils.Dijkstra((x, d) => connections[x].Select((y) => (y, d + 1)), (x) => x == q.ID, null, [(2, 0)]).Distance;
+			var d3 = Utils.Dijkstra((x, d) => connections[x].Select((y) => (y, d + 1)), (x) => x == q.ID, null, [(3, 0)]).Distance;
+			return int.Abs(q.Point.X - 47) + int.Abs(q.Point.Y - 30) == d1 && int.Abs(q.Point.X - 29) + int.Abs(q.Point.Y - 59) == d2 && int.Abs(q.Point.X - 56) + int.Abs(q.Point.Y - 35) == d3;
+		}))).ToArray();
+		return string.Join(" ", p2.Select((p) => $"{p.X},{p.Y}"));
+		*/
 		Dictionary<int, HashSet<int>> connectionsCopy = new(connections.Select((x) => new KeyValuePair<int, HashSet<int>>(x.Key, [.. x.Value])));
 		List<(int ID, bool Edge)[]> eachStage = [];
 		while (connections.Count > 0)
