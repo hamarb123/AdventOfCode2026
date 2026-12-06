@@ -4,3 +4,4 @@ bin
 obj
 /Info
 BenchmarkDotNet.Artifacts
+.bdn
