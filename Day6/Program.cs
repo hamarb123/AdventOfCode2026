@@ -170,24 +170,175 @@ public class Program
 	}
 
 	// Raw input, LF & fully trimmed input, LF & trailing-blank-line-trimmed input
-	static string Part1(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
+	static int Part1(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
 	{
-		string result = ""; // Result string
-		PooledList<char> l = new(stackalloc char[128]); // Buffer
-		var g = Utils.ReadGrid(input, ref l, out var w, out var h); // Read input as a grid with auto width & height detection
-		var g2 = g.ToArray(); // Grid as array
-		var grid = new Grid<char>(g2, w, h); // Grid as helper type
-
-		throw new NotImplementedException();
-
-		done:
-		l.Dispose();
-		return result;
+		Dictionary<int, HashSet<int>> connections = [];
+		foreach (var line in input.EnumerateLines())
+		{
+			var idx = line.IndexOf('-');
+			var l = line[..idx];
+			var r = line[(idx + 1)..];
+			var i = int.Parse(l);
+			if (!connections.TryGetValue(i, out var list)) connections.Add(i, list = []);
+			foreach (var n in r.ToString().FindNumbers<int>())
+			{
+				if (!connections.TryGetValue(n, out var list2)) connections.Add(n, list2 = []);
+				list.Add(n);
+				list2.Add(i);
+			}
+		}
+		while (connections.Count > 1)
+		{
+			var onEdgeOrCorner = connections.Where((x) => x.Value.Count < 4).Select((x) => x.Key).ToArray();
+			foreach (var i in onEdgeOrCorner)
+			{
+				var list = connections[i];
+				foreach (var n in list)
+				{
+					connections[n].Remove(i);
+				}
+				connections.Remove(i);
+			}
+		}
+		return connections.Single().Key;
 	}
 
 	// Raw input, LF & fully trimmed input, LF & trailing-blank-line-trimmed input
 	static string Part2(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
 	{
-		throw new NotImplementedException();
+		Dictionary<int, HashSet<int>> connections = [];
+		foreach (var line in input.EnumerateLines())
+		{
+			var idx = line.IndexOf('-');
+			var l = line[..idx];
+			var r = line[(idx + 1)..];
+			var i = int.Parse(l);
+			if (!connections.TryGetValue(i, out var list)) connections.Add(i, list = []);
+			foreach (var n in r.ToString().FindNumbers<int>())
+			{
+				if (!connections.TryGetValue(n, out var list2)) connections.Add(n, list2 = []);
+				list.Add(n);
+				list2.Add(i);
+			}
+		}
+		Dictionary<int, HashSet<int>> connectionsCopy = new(connections.Select((x) => new KeyValuePair<int, HashSet<int>>(x.Key, [.. x.Value])));
+		List<(int ID, bool Edge)[]> eachStage = [];
+		while (connections.Count > 0)
+		{
+			var onEdgeOrCorner = connections.Where((x) => x.Value.Count < 4).Select((x) => (x.Key, x.Value.Count == 3)).ToArray();
+			if (onEdgeOrCorner.Count((x) => !x.Item2) != (connections.Count == 1 ? 1 : 4)) throw new Exception();
+			foreach (var (i, _) in onEdgeOrCorner)
+			{
+				var list = connections[i];
+				foreach (var n in list)
+				{
+					connections[n].Remove(i);
+				}
+				connections.Remove(i);
+			}
+			eachStage.Add(onEdgeOrCorner);
+		}
+		Dictionary<int, Point> locations = [];
+		var middle = eachStage[^1][0].ID;
+		locations[middle] = new(0, 0);
+		var aroundMiddle = eachStage[^2];
+		var right = aroundMiddle.First((x) => x.Edge).ID;
+		locations[right] = new(1, 0);
+		var bottom = aroundMiddle.First((x) => x.Edge && x.ID != right && connectionsCopy[x.ID].Any((y) => y != middle && connectionsCopy[y].Contains(right))).ID;
+		locations[bottom] = new(0, 1);
+		var top = aroundMiddle.Single((x) => x.Edge && x.ID != right && x.ID != bottom && connectionsCopy[x.ID].Any((y) => y != middle && connectionsCopy[y].Contains(right))).ID;
+		locations[top] = new(0, -1);
+		var left = aroundMiddle.Single((x) => x.Edge && x.ID != right && x.ID != bottom && x.ID != top && x.ID != right).ID;
+		locations[left] = new(-1, 0);
+		foreach (var (x, e) in aroundMiddle)
+		{
+			if (e) continue;
+			var edges = connectionsCopy[x].Where(locations.ContainsKey).ToArray();
+			if (edges.Length != 2) throw new Exception();
+			var pos = edges.Aggregate(new Point(), (x, y) => new(x.X + locations[y].X, x.Y + locations[y].Y));
+			locations[x] = pos;
+		}
+		var d = 1;
+		foreach (var layer in ((IEnumerable<(int ID, bool Edge)[]>)eachStage).Reverse().Skip(2))
+		{
+			foreach (var (x, e) in layer)
+			{
+				if (!e) continue;
+				var neighbor = connectionsCopy[x].Single((y) => locations.TryGetValue(y, out var pt) && int.Abs(pt.X) <= d && int.Abs(pt.Y) <= d);
+				var nPt = locations[neighbor];
+				if (int.Abs(nPt.X) == int.Abs(nPt.Y)) continue;
+				if (int.Abs(nPt.X) == d)
+				{
+					nPt.X += int.Sign(nPt.X);
+				}
+				else
+				{
+					nPt.Y += int.Sign(nPt.Y);
+				}
+				locations[x] = nPt;
+			}
+			foreach (var (x, e) in layer)
+			{
+				if (e) continue;
+				var edges = connectionsCopy[x].Where((y) => connectionsCopy[y].Count(locations.ContainsKey) == 2).ToArray();
+				if (edges.Length != 2) throw new Exception();
+				var nonCornerEdgeN = edges.Select((y) => connectionsCopy[y].Single((z) => locations.TryGetValue(z, out var pt) && (int.Abs(pt.X) != d || int.Abs(pt.Y) != d))).ToArray();
+				var cornerEdge = locations[connectionsCopy[edges[0]].Where(locations.ContainsKey).Intersect(connectionsCopy[edges[1]].Where(locations.ContainsKey)).Single()];
+				var pt1 = locations[nonCornerEdgeN[0]];
+				var pt2 = locations[nonCornerEdgeN[1]];
+				if (int.Abs(pt1.X) < d) pt1.X = cornerEdge.X;
+				else pt1.Y = cornerEdge.Y;
+				if (int.Abs(pt2.X) < d) pt2.X = cornerEdge.X;
+				else pt2.Y = cornerEdge.Y;
+				locations[edges[0]] = pt1;
+				locations[edges[1]] = pt2;
+				locations[x] = new Point(cornerEdge.X + int.Sign(cornerEdge.X), cornerEdge.Y + int.Sign(cornerEdge.Y));
+			}
+			d++;
+		}
+		if (locations.Select((x) => x.Value).Distinct().Count() != locations.Count) throw new Exception();
+		if (locations.Any((x) => int.Abs(x.Value.X) > d || int.Abs(x.Value.Y) > d)) throw new Exception();
+		var offset = (Size)new Point(47, 30) - (Size)locations[1];
+		foreach (var i in locations.Keys)
+		{
+			locations[i] += offset;
+		}
+		var locationss = Enumerable.Range(0, 8).Select((x) =>
+		{
+			var flip = x >= 4;
+			var rot = x % 4;
+			Dictionary<int, Point> newLocations = [with(locations)];
+			if (flip)
+			{
+				foreach (var i in locations.Keys)
+				{
+					var pt = newLocations[i];
+					newLocations[i] = new Point(47 * 2 - pt.X, pt.Y);
+				}
+			}
+			if (rot >= 2)
+			{
+				foreach (var i in locations.Keys)
+				{
+					var pt = newLocations[i];
+					newLocations[i] = new Point(47 * 2, 30 * 2) - (Size)pt;
+				}
+			}
+			if (rot % 2 == 1)
+			{
+				foreach (var i in locations.Keys)
+				{
+					var pt = newLocations[i];
+					pt -= (Size)new Point(47, 30);
+					pt = new(pt.Y, -pt.X);
+					pt += (Size)new Point(47, 30);
+					newLocations[i] = pt;
+				}
+			}
+			return newLocations;
+		});
+		locations = locationss.Single((x) => x[2] == new Point(29, 59) && x[3] == new Point(56, 35));
+		var p = locations[2026];
+		return $"{p.X},{p.Y}";
 	}
 }
