@@ -1,4 +1,6 @@
-﻿namespace Day7;
+﻿using Google.OrTools.LinearSolver;
+
+namespace Day7;
 
 public class Program
 {
@@ -172,22 +174,338 @@ public class Program
 	// Raw input, LF & fully trimmed input, LF & trailing-blank-line-trimmed input
 	static string Part1(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
 	{
-		string result = ""; // Result string
-		PooledList<char> l = new(stackalloc char[128]); // Buffer
-		var g = Utils.ReadGrid(input, ref l, out var w, out var h); // Read input as a grid with auto width & height detection
-		var g2 = g.ToArray(); // Grid as array
-		var grid = new Grid<char>(g2, w, h); // Grid as helper type
+		List<Instruction> instrs = [];
+		foreach (var line in input.EnumerateLines())
+		{
+			var idx = line.IndexOf(' ');
+			var name = line[..idx].ToString();
+			var line2 = line[(idx + 1)..];
+			if (line2.StartsWith("is at "))
+			{
+				var coords = line2["is at ".Length..];
+				var idx2 = coords.IndexOf(',');
+				instrs.Add(new AtInstruction(name, new(int.Parse(coords[..idx2]), int.Parse(coords[(idx2 + 1)..]))));
+			}
+			else if (line2.StartsWith("is between "))
+			{
+				var betweens = line2["is between ".Length..];
+				var idx2 = betweens.IndexOf(" and ");
+				instrs.Add(new BetweenInstruction(name, betweens[..idx2].ToString(), betweens[(idx2 + 5)..].ToString()));
+			}
+			else
+			{
+				var x = line2["is ".Length..];
+				var idx2 = x.IndexOf(" from ");
+				var idx3 = x.IndexOf(',');
+				var y = x[..idx2];
+				instrs.Add(new OffsetInstruction(name, x[(idx2 + 6)..].ToString(), new(int.Parse(y[..idx3]), int.Parse(y[(idx3 + 1)..]))));
+			}
+		}
 
-		throw new NotImplementedException();
-
-		done:
-		l.Dispose();
-		return result;
+		Dictionary<string, Point> memo = [];
+		return Evaluate("SHOVEL") switch
+		{
+			{ } p => $"{p.X},{p.Y}",
+		};
+		Point Evaluate(string name)
+		{
+			if (memo.TryGetValue(name, out var result)) return result;
+			foreach (var i in instrs)
+			{
+				if (i.Name == name)
+				{
+					switch (i)
+					{
+						case AtInstruction a:
+						{
+							result = a.P;
+							goto done;
+						}
+						case OffsetInstruction of:
+						{
+							result = Evaluate(of.Other) + (Size)of.P;
+							goto done;
+						}
+						case BetweenInstruction b:
+						{
+							result = Evaluate(b.Other1) + (Size)Evaluate(b.Other2);
+							result.X /= 2;
+							result.Y /= 2;
+							goto done;
+						}
+					}
+				}
+			}
+			throw new Exception();
+			done:
+			memo.Add(name, result);
+			return result;
+		}
 	}
 
 	// Raw input, LF & fully trimmed input, LF & trailing-blank-line-trimmed input
 	static string Part2(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
 	{
-		throw new NotImplementedException();
+		List<Instruction> instrs = [];
+		foreach (var line in input.EnumerateLines())
+		{
+			var idx = line.IndexOf(' ');
+			var name = line[..idx].ToString();
+			var line2 = line[(idx + 1)..];
+			if (line2.StartsWith("is at "))
+			{
+				var coords = line2["is at ".Length..];
+				var idx2 = coords.IndexOf(',');
+				instrs.Add(new AtInstruction(name, new(int.Parse(coords[..idx2]), int.Parse(coords[(idx2 + 1)..]))));
+			}
+			else if (line2.StartsWith("is between "))
+			{
+				var betweens = line2["is between ".Length..];
+				var idx2 = betweens.IndexOf(" and ");
+				instrs.Add(new BetweenInstruction(name, betweens[..idx2].ToString(), betweens[(idx2 + 5)..].ToString()));
+			}
+			else
+			{
+				var x = line2["is ".Length..];
+				var idx2 = x.IndexOf(" from ");
+				var idx3 = x.IndexOf(',');
+				var y = x[..idx2];
+				instrs.Add(new OffsetInstruction(name, x[(idx2 + 6)..].ToString(), new(int.Parse(y[..idx3]), int.Parse(y[(idx3 + 1)..]))));
+			}
+		}
+
+		/*
+		List<(string, (((BigRational, BigRational), string)[], (BigRational, BigRational)))> rules = [];
+		foreach (var i in instrs)
+		{
+			switch (i)
+			{
+				case AtInstruction a:
+				{
+					(BigRational, BigRational) p = a.P switch { var x => (x.X, x.Y) };
+					rules.Add((a.Name, ([], p)));
+					continue;
+				}
+				case OffsetInstruction of:
+				{
+					(BigRational, BigRational) offset = of.P switch { var x => (x.X, x.Y) };
+					rules.Add((of.Name, ([((1, 1), of.Other)], offset)));
+					continue;
+				}
+				case BetweenInstruction b:
+				{
+					rules.Add((b.Name, ([((1, 1), b.Other1), (((BigRational)1 / 2, (BigRational)1 / 2), b.Other2)], (0, 0))));
+					continue;
+				}
+			}
+		}
+		Dictionary<string, Point> memo = [];
+		return Evaluate("X", []) switch
+		{
+			{ } p => $"{p.X},{p.Y}",
+		};
+		Point Evaluate(string name, List<Instruction> rulesInUse)
+		{
+			if (memo.TryGetValue(name, out var result)) return result;
+			List<Exception> ex = [];
+			foreach (var i in instrs)
+			{
+				if (rulesInUse.Contains(i)) continue;
+				if (i.Name == name)
+				{
+					switch (i)
+					{
+						case AtInstruction a:
+						{
+							result = a.P;
+							goto done;
+						}
+						case OffsetInstruction of:
+						{
+							try
+							{
+								rulesInUse.Add(of);
+								result = Evaluate(of.Other, rulesInUse) + (Size)of.P;
+								goto done;
+							}
+							catch (Exception e)
+							{
+								ex.Add(e);
+								continue;
+							}
+							finally
+							{
+								rulesInUse.RemoveAt(rulesInUse.Count - 1);
+							}
+						}
+						case BetweenInstruction b:
+						{
+							try
+							{
+								rulesInUse.Add(b);
+								result = Evaluate(b.Other1, rulesInUse) + (Size)Evaluate(b.Other2, rulesInUse);
+								result.X /= 2;
+								result.Y /= 2;
+								goto done;
+							}
+							catch (Exception e)
+							{
+								ex.Add(e);
+								continue;
+							}
+							finally
+							{
+								rulesInUse.RemoveAt(rulesInUse.Count - 1);
+							}
+						}
+					}
+				}
+			}
+			foreach (var i in instrs.OfType<OffsetInstruction>())
+			{
+				if (rulesInUse.Contains(i)) continue;
+				if (i.Other != name) continue;
+				try
+				{
+					rulesInUse.Add(i);
+					var main = Evaluate(i.Name, rulesInUse);
+					result = main - (Size)i.P;
+					goto done;
+				}
+				catch (Exception e)
+				{
+					ex.Add(e);
+					continue;
+				}
+				finally
+				{
+					rulesInUse.RemoveAt(rulesInUse.Count - 1);
+				}
+			}
+			foreach (var i in instrs.OfType<BetweenInstruction>())
+			{
+				if (rulesInUse.Contains(i)) continue;
+				if (i.Other1 == name)
+				{
+					try
+					{
+						rulesInUse.Add(i);
+						var main = Evaluate(i.Name, rulesInUse);
+						var other = Evaluate(i.Other2, rulesInUse);
+						result = (Point)(2 * (Size)main - (Size)other);
+						goto done;
+					}
+					catch (Exception e)
+					{
+						ex.Add(e);
+						continue;
+					}
+					finally
+					{
+						rulesInUse.RemoveAt(rulesInUse.Count - 1);
+					}
+				}
+				else if (i.Other2 == name)
+				{
+					try
+					{
+						rulesInUse.Add(i);
+						var main = Evaluate(i.Name, rulesInUse);
+						var other = Evaluate(i.Other1, rulesInUse);
+						result = (Point)(2 * (Size)main - (Size)other);
+						goto done;
+					}
+					catch (Exception e)
+					{
+						ex.Add(e);
+						continue;
+					}
+					finally
+					{
+						rulesInUse.RemoveAt(rulesInUse.Count - 1);
+					}
+				}
+			}
+			throw new AggregateException($"Failed to evaluate {name}", ex);
+			done:
+			memo.Add(name, result);
+			return result;
+		}
+		*/
+
+		List<(string, (((double, double), string)[], (double, double)))> rules = [];
+		foreach (var i in instrs)
+		{
+			switch (i)
+			{
+				case AtInstruction a:
+				{
+					(double, double) p = a.P switch { var x => (x.X, x.Y) };
+					rules.Add((a.Name, ([], p)));
+					continue;
+				}
+				case OffsetInstruction of:
+				{
+					(double, double) offset = of.P switch { var x => (x.X, x.Y) };
+					rules.Add((of.Name, ([((1, 1), of.Other)], offset)));
+					continue;
+				}
+				case BetweenInstruction b:
+				{
+					rules.Add((b.Name, ([((1, 1), b.Other1), (((double)1 / 2, (double)1 / 2), b.Other2)], (0, 0))));
+					continue;
+				}
+			}
+		}
+		var names = rules.SelectMany((x) => (IEnumerable<string>)[x.Item1, .. x.Item2.Item1.Select((x) => x.Item2)]).Distinct().ToArray();
+		Solver solver = Solver.CreateSolver("GLOP");
+		Variable[] vx = [.. names.Select((x, i) => solver.MakeIntVar(double.NegativeInfinity, double.PositiveInfinity, "x" + i))];
+		Variable[] vy = [.. names.Select((x, i) => solver.MakeIntVar(double.NegativeInfinity, double.PositiveInfinity, "y" + i))];
+		foreach (var i in instrs)
+		{
+			switch (i)
+			{
+				case AtInstruction a:
+				{
+					var Vx = vx[names.IndexOf(a.Name)];
+					var Vy = vy[names.IndexOf(a.Name)];
+					solver.Add(Vx == a.P.X);
+					solver.Add(Vy == a.P.Y);
+					continue;
+				}
+				case OffsetInstruction of:
+				{
+					var Vx1 = vx[names.IndexOf(of.Name)];
+					var Vy1 = vy[names.IndexOf(of.Name)];
+					var Vx2 = vx[names.IndexOf(of.Other)];
+					var Vy2 = vy[names.IndexOf(of.Other)];
+					solver.Add(Vx1 == Vx2 + of.P.X);
+					solver.Add(Vy1 == Vy2 + of.P.Y);
+					continue;
+				}
+				case BetweenInstruction b:
+				{
+					var Vx1 = vx[names.IndexOf(b.Name)];
+					var Vy1 = vy[names.IndexOf(b.Name)];
+					var Vx2 = vx[names.IndexOf(b.Other1)];
+					var Vy2 = vy[names.IndexOf(b.Other1)];
+					var Vx3 = vx[names.IndexOf(b.Other2)];
+					var Vy3 = vy[names.IndexOf(b.Other2)];
+					solver.Add(Vx1 == (Vx2 + Vx3) * 0.5);
+					solver.Add(Vy1 == (Vy2 + Vy3) * 0.5);
+					continue;
+				}
+			}
+		}
+		var xx = vx[names.IndexOf("X")];
+		var xy = vy[names.IndexOf("X")];
+		var s = solver.Solve();
+		if (s != Solver.ResultStatus.OPTIMAL) throw new Exception($"{s}");
+		return $"{xx.SolutionValue()},{xy.SolutionValue()}";
 	}
+
+	record Instruction(string Name);
+	record AtInstruction(string Name, Point P) : Instruction(Name);
+	record OffsetInstruction(string Name, string Other, Point P) : Instruction(Name);
+	record BetweenInstruction(string Name, string Other1, string Other2) : Instruction(Name);
 }
