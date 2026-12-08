@@ -177,19 +177,20 @@ public class Program
 		int start = int.Parse(values["Password start"]);
 		int length = int.Parse(values["Password length"]);
 
-		StringBuilder sb = new();
-		sb.Append(seed);
+		using PooledList<char> sb = new();
+		sb.AddRange(seed);
 		int n = 1;
-		while (sb.Length < start + length)
+		while (sb.Count < start + length)
 		{
-			char[] tmp = new char[n];
-			sb.CopyTo(n - 1, tmp, n);
-			tmp.AsSpan().Reverse();
-			sb.Append(tmp.AsSpan());
+			char[] tmp = ArrayPool<char>.Shared.Rent(n);
+			sb.Span.Slice(n - 1, n).CopyTo(tmp);
+			tmp.AsSpan(0, n).Reverse();
+			sb.AddRange(tmp.AsSpan(0, n));
+			ArrayPool<char>.Shared.Return(tmp);
 			n++;
 		}
 
-		return sb.ToString(start - 1, length);
+		return sb.Span.Slice(start - 1, length).ToString();
 	}
 
 	// Raw input, LF & fully trimmed input, LF & trailing-blank-line-trimmed input
@@ -200,40 +201,43 @@ public class Program
 		int start = int.Parse(values["Password start"]);
 		int length = int.Parse(values["Password length"]);
 
-		StringBuilder sb = new();
-		sb.Append(seed);
+		var toReadEnd = 100000000000000L + start + length - 1;
+		var max = 2 * (int)double.Ceiling(double.Sqrt(8 * ((double)toReadEnd + 1) - 1) * 0.5) + 1;
+
+		using PooledList<char> sb = new();
+		sb.AddRange(seed);
 		int n = 1;
-		while (sb.Length < checked(100000000 + start))
+		while (sb.Count < max)
 		{
-			char[] tmp = new char[n];
-			sb.CopyTo(n - 1, tmp, n);
-			tmp.AsSpan().Reverse();
-			sb.Append(tmp.AsSpan());
+			char[] tmp = ArrayPool<char>.Shared.Rent(n);
+			sb.Span.Slice(n - 1, n).CopyTo(tmp);
+			tmp.AsSpan(0, n).Reverse();
+			sb.AddRange(tmp.AsSpan(0, n));
+			ArrayPool<char>.Shared.Return(tmp);
 			n++;
 		}
 
-		var toReadEnd = 100000000000000L + start + length;
-		var done = (long)seed.Length;
-		StringBuilder output = new();
-		n = 1;
+		var done = (long)sb.Count;
+		using PooledList<char> output = new();
 		while (done + n <= toReadEnd - length)
 		{
 			done += n;
 			n++;
 		}
-		while (output.Length < length)
+		while (output.Count < length)
 		{
-			var cs = new char[n];
-			sb.CopyTo(n - 1, cs, n);
-			cs.AsSpan().Reverse();
-			var copyStart = n + (toReadEnd - length - (done + n)) - 1 /* idk why -1 here, probably a bug somewhere */;
-			var copyEnd = n;
-			if (copyEnd - copyStart > length - output.Length) copyEnd = (int)(copyStart + length - output.Length);
-			output.Append(cs.AsSpan()[(int)copyStart..copyEnd]);
+			char[] cs = ArrayPool<char>.Shared.Rent(n);
+			sb.Span.Slice(n - 1, n).CopyTo(cs);
+			cs.AsSpan(0, n).Reverse();
+			var copyStart = toReadEnd - length - done;
+			var copyEnd = (long)n;
+			if (copyEnd - copyStart > length - output.Count) copyEnd = copyStart + length - output.Count;
+			output.AddRange(cs.AsSpan(0, n)[int.CreateChecked(copyStart)..int.CreateChecked(copyEnd)]);
+			ArrayPool<char>.Shared.Return(cs);
 			done += n;
 			n++;
 		}
 
-		return output.ToString();
+		return output.Span.ToString();
 	}
 }
