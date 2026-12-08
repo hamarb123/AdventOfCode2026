@@ -172,10 +172,23 @@ public class Program
 	// Raw input, LF & fully trimmed input, LF & trailing-blank-line-trimmed input
 	static string Part1(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
 	{
-		Dictionary<string, string> values = new(input.Split('\n').Select((x) => x.Split(':', 2, StringSplitOptions.TrimEntries)).Select((x) => new KeyValuePair<string, string>(x[0], x[1])));
-		var seed = values["Seed"];
-		int start = int.Parse(values["Password start"]);
-		int length = int.Parse(values["Password length"]);
+		ReadOnlySpan<char> seed = default;
+		int start = 0, length = 0;
+		foreach (var line in input.EnumerateLines())
+		{
+			if (line.StartsWith("Seed: ", StringComparison.Ordinal))
+			{
+				seed = line["Seed: ".Length..];
+			}
+			if (line.StartsWith("Password start: ", StringComparison.Ordinal))
+			{
+				start = int.Parse(line["Password start: ".Length..]);
+			}
+			if (line.StartsWith("Password length: ", StringComparison.Ordinal))
+			{
+				length = int.Parse(line["Password length: ".Length..]);
+			}
+		}
 
 		using PooledList<char> sb = new();
 		sb.AddRange(seed);
@@ -196,10 +209,23 @@ public class Program
 	// Raw input, LF & fully trimmed input, LF & trailing-blank-line-trimmed input
 	static string Part2(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
 	{
-		Dictionary<string, string> values = new(input.Split('\n').Select((x) => x.Split(':', 2, StringSplitOptions.TrimEntries)).Select((x) => new KeyValuePair<string, string>(x[0], x[1])));
-		var seed = values["Seed"];
-		int start = int.Parse(values["Password start"]);
-		int length = int.Parse(values["Password length"]);
+		ReadOnlySpan<char> seed = default;
+		int start = 0, length = 0;
+		foreach (var line in input.EnumerateLines())
+		{
+			if (line.StartsWith("Seed: ", StringComparison.Ordinal))
+			{
+				seed = line["Seed: ".Length..];
+			}
+			if (line.StartsWith("Password start: ", StringComparison.Ordinal))
+			{
+				start = int.Parse(line["Password start: ".Length..]);
+			}
+			if (line.StartsWith("Password length: ", StringComparison.Ordinal))
+			{
+				length = int.Parse(line["Password length: ".Length..]);
+			}
+		}
 
 		var toReadEnd = 100000000000000L + start + length - 1;
 		var max = 2 * (int)double.Ceiling(double.Sqrt(8 * ((double)toReadEnd + 1) - 1) * 0.5) + 1;
