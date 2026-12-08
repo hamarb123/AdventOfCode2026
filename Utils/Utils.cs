@@ -1188,4 +1188,6 @@ public static class Utils
 	{
 		return UniformCostSearchEnumerate(initialValues.Select((x) => (x, 0L)), childGenerator, equalityComparer).Select((x) => x.Value);
 	}
+
+	// TODO!!! Extend system of equations solver to support both singular and non-square matrices (giving some dummy value, like NaN, for unsolvable values).
 }
