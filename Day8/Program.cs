@@ -172,22 +172,68 @@ public class Program
 	// Raw input, LF & fully trimmed input, LF & trailing-blank-line-trimmed input
 	static string Part1(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
 	{
-		string result = ""; // Result string
-		PooledList<char> l = new(stackalloc char[128]); // Buffer
-		var g = Utils.ReadGrid(input, ref l, out var w, out var h); // Read input as a grid with auto width & height detection
-		var g2 = g.ToArray(); // Grid as array
-		var grid = new Grid<char>(g2, w, h); // Grid as helper type
+		Dictionary<string, string> values = new(input.Split('\n').Select((x) => x.Split(':', 2, StringSplitOptions.TrimEntries)).Select((x) => new KeyValuePair<string, string>(x[0], x[1])));
+		var seed = values["Seed"];
+		int start = int.Parse(values["Password start"]);
+		int length = int.Parse(values["Password length"]);
 
-		throw new NotImplementedException();
+		StringBuilder sb = new();
+		sb.Append(seed);
+		int n = 1;
+		while (sb.Length < start + length)
+		{
+			char[] tmp = new char[n];
+			sb.CopyTo(n - 1, tmp, n);
+			tmp.AsSpan().Reverse();
+			sb.Append(tmp.AsSpan());
+			n++;
+		}
 
-		done:
-		l.Dispose();
-		return result;
+		return sb.ToString(start - 1, length);
 	}
 
 	// Raw input, LF & fully trimmed input, LF & trailing-blank-line-trimmed input
 	static string Part2(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
 	{
-		throw new NotImplementedException();
+		Dictionary<string, string> values = new(input.Split('\n').Select((x) => x.Split(':', 2, StringSplitOptions.TrimEntries)).Select((x) => new KeyValuePair<string, string>(x[0], x[1])));
+		var seed = values["Seed"];
+		int start = int.Parse(values["Password start"]);
+		int length = int.Parse(values["Password length"]);
+
+		StringBuilder sb = new();
+		sb.Append(seed);
+		int n = 1;
+		while (sb.Length < checked(100000000 + start))
+		{
+			char[] tmp = new char[n];
+			sb.CopyTo(n - 1, tmp, n);
+			tmp.AsSpan().Reverse();
+			sb.Append(tmp.AsSpan());
+			n++;
+		}
+
+		var toReadEnd = 100000000000000L + start + length;
+		var done = (long)seed.Length;
+		StringBuilder output = new();
+		n = 1;
+		while (done + n <= toReadEnd - length)
+		{
+			done += n;
+			n++;
+		}
+		while (output.Length < length)
+		{
+			var cs = new char[n];
+			sb.CopyTo(n - 1, cs, n);
+			cs.AsSpan().Reverse();
+			var copyStart = n + (toReadEnd - length - (done + n)) - 1 /* idk why -1 here, probably a bug somewhere */;
+			var copyEnd = n;
+			if (copyEnd - copyStart > length - output.Length) copyEnd = (int)(copyStart + length - output.Length);
+			output.Append(cs.AsSpan()[(int)copyStart..copyEnd]);
+			done += n;
+			n++;
+		}
+
+		return output.ToString();
 	}
 }
