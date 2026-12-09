@@ -660,7 +660,7 @@ public class Program
 		model.Minimize(sum);
 		CpSolver solver = new CpSolver();
 		CpSolverStatus status = solver.Solve(model);
-		if (status != CpSolverStatus.Optimal && status != CpSolverStatus.Feasible)
+		if (status != CpSolverStatus.Optimal)
 		{
 			throw new Exception(status.ToString());
 		}
