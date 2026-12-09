@@ -21,6 +21,7 @@
     <Using Include="System.Runtime.Intrinsics" />
     <Using Include="System.Text" />
     <Using Include="System.Threading" />
+    <PackageReference Include="Google.OrTools" Version="9.15.6755" />
   </ItemGroup>
 
 </Project>
