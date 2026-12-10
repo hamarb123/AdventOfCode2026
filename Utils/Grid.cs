@@ -21,6 +21,7 @@ public sealed class Grid<T> : IEnumerable<Cell<T>>
 
 	public Cell<T> this[int x, int y] => new(this, x, y);
 	public Cell<T> this[Point pt] => new(this, pt.X, pt.Y);
+	public Cell<T> this[(int X, int Y) pt] => new(this, pt.X, pt.Y);
 
 	private struct EnumeratorState
 	{
