@@ -8,7 +8,7 @@ public class Program
 	{
 		bool checkSamples = true;
 		bool twoParts = true;
-		bool? runBenchmarks = null;
+		bool? runBenchmarks = false;
 		int solvedPart = AdventOfCodeSupport.GetSolvedParts(day).Append(0).Max();
 		var input = AdventOfCodeSupport.GetInput(day) ?? throw new Exception("Input not found.");
 
@@ -170,24 +170,63 @@ public class Program
 	}
 
 	// Raw input, LF & fully trimmed input, LF & trailing-blank-line-trimmed input
-	static string Part1(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
+	static BigInteger Part1(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
 	{
-		string result = ""; // Result string
+		BigInteger p = 1;
 		PooledList<char> l = new(stackalloc char[128]); // Buffer
-		var g = Utils.ReadGrid(input, ref l, out var w, out var h); // Read input as a grid with auto width & height detection
-		var g2 = g.ToArray(); // Grid as array
-		var grid = new Grid<char>(g2, w, h); // Grid as helper type
+		foreach (var s in input.SpanSplit("\n\n", true))
+		{
+			l.Clear();
+			var g = Utils.ReadGrid(s, ref l, out var w, out var h); // Read input as a grid with auto width & height detection
+			var g2 = g.ToArray(); // Grid as array
+			var grid = new Grid<char>(g2, w, h); // Grid as helper type
 
-		throw new NotImplementedException();
+			BigInteger s1 = 0;
+			foreach (var c in grid.Where((x) => x.Value == '@'))
+			{
+				s1 += Utils.Dijkstra((x, d) => x.EnumerateNeighbors4().Where((x) => x.Value is '.' or 'S').AsEnumerable().Select((x) => (x, d + 1)), (x) => x.Value == 'S', null, [(c.AsStruct(), 0)]).Distance;
+			}
+			p *= s1;
+		}
 
-		done:
 		l.Dispose();
-		return result;
+		return p;
 	}
 
 	// Raw input, LF & fully trimmed input, LF & trailing-blank-line-trimmed input
-	static string Part2(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
+	static BigInteger Part2(string input, string inputStringOriginal, string inputStringPartiallyNormalized, byte[] inputUtf8, byte[] inputStringOriginalUtf8, byte[] inputStringPartiallyNormalizedUtf8)
 	{
-		throw new NotImplementedException();
+		BigInteger p = 1;
+		PooledList<char> l = new(stackalloc char[128]); // Buffer
+		foreach (var s in input.SpanSplit("\n\n", true))
+		{
+			l.Clear();
+			var g = Utils.ReadGrid(s, ref l, out var w, out var h); // Read input as a grid with auto width & height detection
+			var g2 = g.ToArray(); // Grid as array
+			var grid = new Grid<char>(g2, w, h); // Grid as helper type
+
+			var positions = grid.Where((x) => x.Value == '@').Select((x) => (x.X, x.Y)).ToArray();
+			var ends = positions.Select((c) => Utils.Dijkstra((x, d) => x.EnumerateNeighbors4().Where((x) => x.Value is '.' or 'S').AsEnumerable().Select((x) => (x, d + 1)), (x) => x.Value == 'S', null, [(grid[c].AsStruct(), 0)]).Value).Select((x) => (x.X, x.Y)).ToArray();
+			p *= Utils.AStar((x, d) => Enumerable.Range(0, 4).Select((y) =>
+			{
+				var dx = y switch { 0 => 1, 1 => -1, _ => 0 };
+				var dy = y switch { 2 => 1, 3 => -1, _ => 0 };
+				var x2 = x.Select((z) => (X: z.X + dx, Y: z.Y + dy)).ToArray();
+				var x3 = x2.Zip(x).Select((z) => z.First.X >= 0 && z.First.Y >= 0 && z.First.X < grid.Width && z.First.Y < grid.Height && grid[z.First].Value is '.' or 'S' or '@' ? z.First : z.Second).ToArray();
+				return (x3, d + 1);
+			}), (x) => x.All((y) => grid[y].Value == 'S'), (x, d) =>
+			{
+				return x.Select((y, i) => int.Abs(y.X - ends[i].X) + int.Abs(y.Y - ends[i].Y)).Max();
+			}, EqualityComparer<(int X, int Y)[]>.Create((x, y) => x.SequenceEqual(y), (x) =>
+			{
+				HashCode hc = new();
+				hc.Add(x.Length);
+				foreach (var y in x) hc.Add(y);
+				return hc.ToHashCode();
+			}), [(positions, 0)]).Distance;
+		}
+
+		l.Dispose();
+		return p;
 	}
 }
