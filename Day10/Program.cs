@@ -206,7 +206,7 @@ public class Program
 			var grid = new Grid<char>(g2, w, h); // Grid as helper type
 
 			var positions = grid.Where((x) => x.Value == '@').Select((x) => (x.X, x.Y)).ToArray();
-			var minDistances = grid.Where((x) => x.Value is '.' or 'S' or '@').Select((x) => x.AsStruct()).ToDictionary((x) => (x.X, x.Y), (x) => Utils.Dijkstra((x, d) => x.EnumerateNeighbors4().Where((x) => x.Value is '.' or 'S' or '@').AsEnumerable().Select((x) => (x, d + 1)), (x) => x.Value == 'S', null, [(x, 0)]).Distance);
+			var minDistances = Utils.DijkstraAllPathsWithAllDistances((x, d) => x.EnumerateNeighbors4().Where((x) => x.Value is '.' or 'S' or '@').AsEnumerable().Select((x) => (x, d + 1)), (x) => x.Value is '.' or 'S' or '@', null, null, null, [.. grid.Where((x) => x.Value is 'S').Select((x) => (x.AsStruct(), 0))]).ToDictionary((x) => (x.Value.X, x.Value.Y), (x) => x.Distance);
 			p *= Utils.AStar((x, d) => Enumerable.Range(0, 4).Select((y) =>
 			{
 				var dx = y switch { 0 => 1, 1 => -1, _ => 0 };
