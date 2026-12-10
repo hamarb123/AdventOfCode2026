@@ -206,7 +206,7 @@ public class Program
 			var grid = new Grid<char>(g2, w, h); // Grid as helper type
 
 			var positions = grid.Where((x) => x.Value == '@').Select((x) => (x.X, x.Y)).ToArray();
-			var ends = positions.Select((c) => Utils.Dijkstra((x, d) => x.EnumerateNeighbors4().Where((x) => x.Value is '.' or 'S').AsEnumerable().Select((x) => (x, d + 1)), (x) => x.Value == 'S', null, [(grid[c].AsStruct(), 0)]).Value).Select((x) => (x.X, x.Y)).ToArray();
+			var minDistances = grid.Where((x) => x.Value is '.' or 'S' or '@').Select((x) => x.AsStruct()).ToDictionary((x) => (x.X, x.Y), (x) => Utils.Dijkstra((x, d) => x.EnumerateNeighbors4().Where((x) => x.Value is '.' or 'S' or '@').AsEnumerable().Select((x) => (x, d + 1)), (x) => x.Value == 'S', null, [(x, 0)]).Distance);
 			p *= Utils.AStar((x, d) => Enumerable.Range(0, 4).Select((y) =>
 			{
 				var dx = y switch { 0 => 1, 1 => -1, _ => 0 };
@@ -216,7 +216,7 @@ public class Program
 				return (x3, d + 1);
 			}), (x) => x.All((y) => grid[y].Value == 'S'), (x, d) =>
 			{
-				return x.Select((y, i) => int.Abs(y.X - ends[i].X) + int.Abs(y.Y - ends[i].Y)).Max();
+				return x.Max((y) => minDistances[y]);
 			}, EqualityComparer<(int X, int Y)[]>.Create((x, y) => x.SequenceEqual(y), (x) =>
 			{
 				HashCode hc = new();
