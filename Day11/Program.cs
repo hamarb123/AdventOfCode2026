@@ -315,76 +315,14 @@ public class Program
 		foreach (var i in ((IEnumerable<Instruction>)instrs).Reverse())
 		{
 			var crp = i.CriticalResultPoints;
-			foreach (var (min, max) in e)
+			foreach (var (min, max) in Utils.EnumerateIntervalsWithCriticalSplits(e, crp))
 			{
-				if (!crp.Any((x) => x >= min && x <= max))
-				{
-					var a1 = i.RunBackwards(min, out var b1);
-					var a2 = i.RunBackwards(max, out var b2);
-					if (a1 is { }) other.Add((BigInteger.Min(a1.Value, a2!.Value), BigInteger.Max(a1.Value, a2!.Value)));
-					if (b1 is { }) other.Add((BigInteger.Min(b1.Value, b2!.Value), BigInteger.Max(b1.Value, b2!.Value)));
-				}
-				else
-				{
-					crp.Sort();
-					using PooledList<(BigInteger Min, BigInteger Max)> li = new();
-					var x = min;
-					while (x <= max)
-					{
-						if (crp.Contains(x))
-						{
-							li.Add((x, x));
-							x++;
-							continue;
-						}
-						var idx = crp.IndexOfAnyInRange(x + 1, max);
-						if (idx < 0)
-						{
-							li.Add((x, max));
-							break;
-						}
-						else
-						{
-							var y = crp[idx];
-							li.Add((x, y - 1));
-							x = y;
-						}
-					}
-					foreach (var (min2, max2) in li.Span)
-					{
-						var a1 = i.RunBackwards(min2, out var b1);
-						var a2 = i.RunBackwards(max2, out var b2);
-						try
-						{
-							if (a1 is { }) other.Add((BigInteger.Min(a1.Value, a2!.Value), BigInteger.Max(a1.Value, a2!.Value)));
-							if (b1 is { }) other.Add((BigInteger.Min(b1.Value, b2!.Value), BigInteger.Max(b1.Value, b2!.Value)));
-						}
-						catch (Exception ex)
-						{
-							throw new Exception(i.GetType().Name, ex);
-						}
-					}
-				}
+				var a1 = i.RunBackwards(min, out var b1);
+				var a2 = i.RunBackwards(max, out var b2);
+				if (a1 is { }) other.Add((BigInteger.Min(a1.Value, a2!.Value), BigInteger.Max(a1.Value, a2!.Value)));
+				if (b1 is { }) other.Add((BigInteger.Min(b1.Value, b2!.Value), BigInteger.Max(b1.Value, b2!.Value)));
 			}
-			e.Clear();
-			other.Sort((x, y) => BigInteger.Compare(x.Min, y.Min));
-			if (other.Count == 0) return 0;
-			var curMin = other[0].Min;
-			var curMax = other[0].Max;
-			foreach (var (min, max) in other)
-			{
-				if (min - 1 <= curMax)
-				{
-					curMax = BigInteger.Max(curMax, max);
-				}
-				else
-				{
-					e.Add((curMin, curMax));
-					curMin = min;
-					curMax = max;
-				}
-			}
-			e.Add((curMin, curMax));
+			Utils.MergeRanges(other, e);
 			other.Clear();
 		}
 
