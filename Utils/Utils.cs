@@ -1207,7 +1207,13 @@ public static class Utils
 		var curMax = source[0].Max;
 		foreach (var (min, max) in source[1..])
 		{
-			if (min <= curMax || (min - T.One < min && min - T.One <= curMax))
+			var cond = min <= curMax;
+			if (!cond)
+			{
+				var x = min - T.One;
+				if (x < min && x <= curMax) cond = true;
+			}
+			if (cond)
 			{
 				curMax = T.Max(curMax, max);
 			}
@@ -1230,7 +1236,13 @@ public static class Utils
 		var curMax = source[0].Max;
 		foreach (var (min, max) in source[1..])
 		{
-			if (min <= curMax || (min - T.One < min && min - T.One <= curMax))
+			var cond = min <= curMax;
+			if (!cond)
+			{
+				var x = min - T.One;
+				if (x < min && x <= curMax) cond = true;
+			}
+			if (cond)
 			{
 				curMax = T.Max(curMax, max);
 			}
