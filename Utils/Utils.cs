@@ -1211,7 +1211,15 @@ public static class Utils
 			if (!cond)
 			{
 				var x = min - T.One;
-				if (x < min && x <= curMax) cond = true;
+				if (x < min)
+				{
+					cond = x <= curMax;
+				}
+				else
+				{
+					var y = curMax + T.One;
+					if (y > curMax) cond = min <= y;
+				}
 			}
 			if (cond)
 			{
@@ -1240,7 +1248,15 @@ public static class Utils
 			if (!cond)
 			{
 				var x = min - T.One;
-				if (x < min && x <= curMax) cond = true;
+				if (x < min)
+				{
+					cond = x <= curMax;
+				}
+				else
+				{
+					var y = curMax + T.One;
+					if (y > curMax) cond = min <= y;
+				}
 			}
 			if (cond)
 			{
