@@ -1,5 +1,6 @@
 ﻿using System.Buffers;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Numerics;
 using System.Runtime.CompilerServices;
@@ -1187,6 +1188,162 @@ public static class Utils
 	public static IEnumerable<T> UniformCostSearchEnumerateValues<T>(IEnumerable<T> initialValues, Func<T, long, IEnumerable<(T Value, long Priority)>> childGenerator, IEqualityComparer<T>? equalityComparer = null)
 	{
 		return UniformCostSearchEnumerate(initialValues.Select((x) => (x, 0L)), childGenerator, equalityComparer).Select((x) => x.Value);
+	}
+
+	[InlineArray(1)]
+	private struct MergeRangesHelper<T> : IComparable<MergeRangesHelper<T>>
+		where T : IBinaryInteger<T>
+	{
+		private (T Min, T Max) field;
+		public readonly int CompareTo(MergeRangesHelper<T> other) => field.Min.CompareTo(other.field.Max);
+	}
+
+	public static void MergeRanges<T>(Span<(T Min, T Max)> source, List<(T Min, T Max)> result) where T : IBinaryInteger<T>
+	{
+		result.Clear();
+		if (source.Length == 0) return;
+		MemoryMarshal.CreateSpan(ref Unsafe.As<(T, T), MergeRangesHelper<T>>(ref MemoryMarshal.GetReference(source)), source.Length).Sort();
+		var curMin = source[0].Min;
+		var curMax = source[0].Max;
+		foreach (var (min, max) in source[1..])
+		{
+			if (min <= curMax || (min - T.One < min && min - T.One <= curMax))
+			{
+				curMax = T.Max(curMax, max);
+			}
+			else
+			{
+				result.Add((curMin, curMax));
+				curMin = min;
+				curMax = max;
+			}
+		}
+		result.Add((curMin, curMax));
+	}
+
+	public static void MergeRanges<T>(Span<(T Min, T Max)> source, ref PooledList<(T Min, T Max)> result) where T : IBinaryInteger<T>
+	{
+		result.Clear();
+		if (source.Length == 0) return;
+		MemoryMarshal.CreateSpan(ref Unsafe.As<(T, T), MergeRangesHelper<T>>(ref MemoryMarshal.GetReference(source)), source.Length).Sort();
+		var curMin = source[0].Min;
+		var curMax = source[0].Max;
+		foreach (var (min, max) in source[1..])
+		{
+			if (min <= curMax || (min - T.One < min && min - T.One <= curMax))
+			{
+				curMax = T.Max(curMax, max);
+			}
+			else
+			{
+				result.Add((curMin, curMax));
+				curMin = min;
+				curMax = max;
+			}
+		}
+		result.Add((curMin, curMax));
+	}
+
+	public static void MergeRanges<T>(List<(T Min, T Max)> source, List<(T Min, T Max)> result) where T : IBinaryInteger<T>
+	{
+		MergeRanges(CollectionsMarshal.AsSpan(source), result);
+	}
+
+	public static void MergeRanges<T>(List<(T Min, T Max)> source, ref PooledList<(T Min, T Max)> result) where T : IBinaryInteger<T>
+	{
+		MergeRanges(CollectionsMarshal.AsSpan(source), ref result);
+	}
+
+	public ref struct EnumerateIntervalsWithCriticalSplitsEnumerator<T>(ReadOnlySpan<(T Min, T Max)> span, ReadOnlySpan<T> criticalPoints, PooledArray<T> buffer) where T : IBinaryInteger<T>
+	{
+		private ReadOnlySpan<(T Min, T Max)> _span = span;
+		private ReadOnlySpan<T> _criticalPoints = criticalPoints;
+		private PooledArray<T> _buffer = buffer;
+		private (T Min, T Max) _current;
+		public readonly (T Min, T Max) Current => _current;
+		private bool _doneAnyOnCurrent = false;
+
+		[UnscopedRef]
+		public ref EnumerateIntervalsWithCriticalSplitsEnumerator<T> GetEnumerator() => ref this;
+
+		public void Dispose()
+		{
+			_span = default;
+			_criticalPoints = default;
+			_buffer.Dispose();
+		}
+
+		public bool MoveNext()
+		{
+			if (_span.Length == 0)
+			{
+				return false;
+			}
+
+			var (min, max) = _span[0];
+
+			if (_doneAnyOnCurrent)
+			{
+				min = _current.Max + T.One;
+			}
+
+			var idx = _criticalPoints.IndexOfAnyInRange(min, max);
+
+			if (idx < 0)
+			{
+				_current = (min, max);
+				_doneAnyOnCurrent = false;
+				_span = _span[1..];
+				return true;
+			}
+
+			var value = _criticalPoints[idx];
+
+			if (min == value)
+			{
+				_current = (min, min);
+				_doneAnyOnCurrent = true;
+				_criticalPoints = _criticalPoints[(idx + 1)..];
+			}
+			else
+			{
+				_current = (min, value - T.One);
+				_doneAnyOnCurrent = true;
+				_criticalPoints = _criticalPoints[idx..];
+			}
+
+			if (_current.Max == max)
+			{
+				_span = _span[1..];
+				_doneAnyOnCurrent = false;
+			}
+
+			return true;
+		}
+	}
+
+	[OverloadResolutionPriority(1)]
+	public static EnumerateIntervalsWithCriticalSplitsEnumerator<T> EnumerateIntervalsWithCriticalSplits<T>(ReadOnlySpan<(T Min, T Max)> span, ReadOnlySpan<T> criticalPoints, Span<T> stackAlloc = default) where T : IBinaryInteger<T>
+	{
+		PooledArray<T> buf = default;
+		for (int i = 0; i < criticalPoints.Length - 1; i++)
+		{
+			if (criticalPoints[i] > criticalPoints[i + 1])
+			{
+				buf = new(stackAlloc, criticalPoints.Length);
+				criticalPoints.CopyTo(buf.Span);
+				buf.Span.Sort();
+				criticalPoints = buf.Span;
+				break;
+			}
+		}
+
+		return new(span, criticalPoints, buf);
+	}
+
+	public static EnumerateIntervalsWithCriticalSplitsEnumerator<T> EnumerateIntervalsWithCriticalSplits<T>(List<(T Min, T Max)> list, ReadOnlySpan<T> criticalPoints, Span<T> stackAlloc = default) where T : IBinaryInteger<T>
+	{
+		return EnumerateIntervalsWithCriticalSplits(CollectionsMarshal.AsSpan(list), criticalPoints, stackAlloc);
 	}
 
 	// TODO!!! Extend system of equations solver to support both singular and non-square matrices (giving some dummy value, like NaN, for unsolvable values).
