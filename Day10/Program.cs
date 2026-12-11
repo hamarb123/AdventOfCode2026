@@ -8,7 +8,7 @@ public class Program
 	{
 		bool checkSamples = true;
 		bool twoParts = true;
-		bool? runBenchmarks = false;
+		bool? runBenchmarks = null;
 		int solvedPart = AdventOfCodeSupport.GetSolvedParts(day).Append(0).Max();
 		var input = AdventOfCodeSupport.GetInput(day) ?? throw new Exception("Input not found.");
 
